@@ -19,6 +19,7 @@ menu:
 ## Unreleased
 
 - Process-definition queries return descriptions without retaining full BPMN models in the deployment cache. The description text is kept in a bounded cache, limited by `processDefinitionDescriptionCacheCapacity` and `processDefinitionDescriptionCacheMaxCharacters`; large result lists may still allocate resource bytes until the command completes.
+- The business-event dispatcher can hand several events to the publisher in one call: `events-per-publish`, default `1`. The `kafka` publisher sends them without waiting for each acknowledgement, its `request.timeout.ms` and `delivery.timeout.ms` defaults are aligned with `kafka.send-timeout-ms`, and its default `linger.ms` is now `0` (before: `5`), which speeds up single-event publishing. New meters `eximeebpms.business.events.publish.request` and `.publish.request.events`. See [Several Events per Publisher Call]({{< ref "/user-guide/process-engine/business-events.md#several-events-per-publisher-call" >}}).
 - Optional `bpmnModelInstanceCacheCapacity` sizes BPMN models independently. Unset inherits `cacheCapacity`; explicit values must be positive. See [Deployment Cache]({{< ref "/user-guide/process-engine/deployment-cache.md" >}}) for configuration and tradeoffs.
 
 ## 1.4.4-ee {#144-ee}
