@@ -20,6 +20,7 @@ to the external agent and tool workers. Keep their scopes explicit.
 | `provider`, `systemPrompt`, `userPrompt`, `memory`, `limits`, `events`, `audit`, `response` | Subprocess input mappings | Agent inputs are read locally; an enclosing process variable is not implicitly an input |
 | `adHocSubProcessElements` | Engine | Local JSON description of activatable elements, their properties and `fromAi` parameters; established once per instance |
 | `adHocTurnCount` | Engine | Local turn sequence; a turn is not necessarily a billable model call |
+| `adHocAwaitedFlows` | Engine | Local text of the inner instance ids of the tool flows the agent awaits as a group, so that the next turn follows all their results; do not overwrite it |
 | `adHocCompletionConditionFulfilled` | Engine | Worker-driven completion state; do not overwrite it |
 | `toolCallResults` | Engine output collection | Appended entries from completed tool/event flows; input to subsequent turns |
 | `agentContext` | Agent | Worker-managed state: conversation or JDBC reference, tool definitions/checkpoints and run bookkeeping |

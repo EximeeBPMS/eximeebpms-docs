@@ -36,6 +36,23 @@ mappings of cancelled ad-hoc inner activities; keep mappings safe for any
 other cancellation context in which they are evaluated.
 
 
+## Parallel tool calls
+
+When the model asks for several tools in one answer, the agent declares those tool
+flows, and the MCP discovery flows, as awaited. The engine then creates the next
+turn once all their results are in, instead of one turn per result, so the agent
+makes the same model calls with fewer wake-ups, fewer REST reads and fewer turns
+that only find results missing. This works on an engine that supports the
+`awaitedFlows` result field (see
+[Awaiting several results]({{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md#awaiting-several-results" >}})).
+The agent reads the engine's version once and keeps it, so restart the worker
+after you downgrade the engine. On an older engine, or when the version cannot be
+read, the agent still works and gets one turn per result; the log at `WARN` level
+says once when the engine refuses the version request with 403 or 404.
+
+Events, process instance modification and flows activated through the API still
+wake the agent immediately, as before.
+
 ## Process instance modification
 
 When process instance modification cancels a tool flow, the engine schedules a

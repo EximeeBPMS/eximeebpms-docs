@@ -295,7 +295,8 @@ new activations in the same result is rejected.
 ## Decision tasks and concurrency
 
 The initial turn appears on entry; subsequent turns follow completed tool/event
-flows, after their output is appended. At most one turn task is open for a
+flows, after their output is appended (except for awaited flows, see
+[Awaiting several results](#awaiting-several-results)). At most one turn task is open for a
 subprocess instance. A newer turn replaces an older open task even if a worker
 locked it; completing that replaced task returns not found and changes nothing.
 Workers must handle this like other concurrent external-task outcomes.
@@ -304,6 +305,50 @@ A turn task with exhausted retries keeps its incident instead of being replaced.
 Resolve the cause and set retries to resume against the updated result collection.
 The job executor must be running for flow completion and cancellation decisions.
 Stopping the worker does not discard the engine's human tasks or pending work.
+
+## Awaiting several results
+
+By default every completed tool flow creates a new turn, so a worker that starts
+three tools in one answer is called three times, and the first two turns only
+find that results are still missing. A worker can ask the engine to wait instead.
+The result that activates the tools carries `awaitedFlows`:
+
+| Value | Effect |
+| --- | --- |
+| `ADD` | The flows this result activates are awaited, in addition to those already awaited. |
+| `KEEP` | The flows awaited so far stay awaited; this result's activations are not added. |
+| `CLEAR` | Nothing is awaited any more; every completed flow creates a turn again. |
+
+Without the field the result counts as `KEEP`, so a worker that never sends it
+gets one turn per completed flow, as before. A turn that only waits can complete
+with an empty result and keeps the awaited flows. The field takes effect only with
+the activations of the same result: it is ignored when the result completes the
+subprocess. An unknown value is rejected. An engine that does not know the field
+rejects the whole result, so send it only to an engine that supports it.
+
+While other awaited flows are still running, the completion of an awaited flow
+creates no turn. Its result is appended to the output collection as usual, and
+the turn that follows the last awaited flow sees all of them. The engine holds
+back a turn only in that case. It creates a turn as before when:
+
+- an event flow completes, or process instance modification cancels a flow;
+- the flow was activated through the API or by process instance modification;
+- a turn task is still open, for example after an event or a modification, or
+  because it keeps an incident, so a worker that holds a turn always finds it
+  replaced when a flow completes;
+- the last awaited flow completes, is cancelled or is removed, or the subprocess
+  completes.
+
+A tool whose `outputElement` fails keeps an incident and keeps running, so the
+other results wait for it until the incident is resolved.
+
+The engine keeps the awaited flows in the local variable `adHocAwaitedFlows`; it is
+reserved like the other engine variables and cannot be set by a worker. The
+value must stay a short string, so with more awaited flows than fit (about 50 on
+Oracle and about 100 on other databases) the engine stops awaiting and creates a
+turn per completed flow again, instead of failing the job. At history level `full`
+each update of the variable writes one small variable history entry. The
+engine logs the held-back turns and the fallback at `DEBUG` level.
 
 ## Custom worker completion
 
@@ -320,12 +365,15 @@ For `POST /external-task/<task-id>/complete`:
     ],
     "isCompletionConditionFulfilled": false,
     "isCancelRemainingInstances": false,
+    "awaitedFlows": "ADD",
     "modelUsage": {"modelCalls": 1, "inputTokens": 120, "outputTokens": 30}
   }
 }
 ```
 
 The Java client has `AdHocSubProcessResult` with corresponding builder methods.
+The example sets `awaitedFlows` (see [Awaiting several results](#awaiting-several-results));
+an engine that does not know the field rejects the whole result with 400, so omit it for such an engine.
 Activation variables use the ordinary typed REST variable format. The engine
 rejects unknown result fields, non-boolean flags, invalid element ids and attempts
 to overwrite reserved local variables. It also rejects an ad-hoc result on a
