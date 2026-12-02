@@ -430,66 +430,69 @@
 <!-- ACT_RU_EXECUTION -->
 <g id="node11" class="node">
 <title>ACT_RU_EXECUTION</title>
-<polygon fill="#bcd2e8" stroke="transparent" points="909.89,-1009.56 909.89,-1027.56 1135.89,-1027.56 1135.89,-1009.56 909.89,-1009.56"/>
-<text text-anchor="start" x="965.39" y="-1016.76" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#1f3a5f">ACT_RU_EXECUTION</text>
-<text text-anchor="start" x="912.89" y="-998.76" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">ID_</text>
-<text text-anchor="start" x="1048.89" y="-997.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
-<text text-anchor="start" x="1116.89" y="-998.76" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#b8860b">PK</text>
-<text text-anchor="start" x="912.89" y="-979.76" font-family="Helvetica,sans-Serif" font-size="11.00">REV_</text>
-<text text-anchor="start" x="1048.89" y="-979.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">integer</text>
-<text text-anchor="start" x="1128.89" y="-979.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-961.76" font-family="Helvetica,sans-Serif" font-size="11.00">ROOT_PROC_INST_ID_</text>
-<text text-anchor="start" x="1048.89" y="-961.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
-<text text-anchor="start" x="1128.89" y="-961.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-943.76" font-family="Helvetica,sans-Serif" font-size="11.00">PROC_INST_ID_</text>
-<text text-anchor="start" x="1048.89" y="-943.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
-<text text-anchor="start" x="1128.89" y="-943.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-925.76" font-family="Helvetica,sans-Serif" font-size="11.00">BUSINESS_KEY_</text>
-<text text-anchor="start" x="1048.89" y="-925.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(255)</text>
-<text text-anchor="start" x="1128.89" y="-925.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-907.76" font-family="Helvetica,sans-Serif" font-size="11.00">PARENT_ID_</text>
-<text text-anchor="start" x="1048.89" y="-907.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
-<text text-anchor="start" x="1128.89" y="-907.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-889.76" font-family="Helvetica,sans-Serif" font-size="11.00">PROC_DEF_ID_</text>
-<text text-anchor="start" x="1048.89" y="-889.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
-<text text-anchor="start" x="1128.89" y="-889.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-871.76" font-family="Helvetica,sans-Serif" font-size="11.00">SUPER_EXEC_</text>
-<text text-anchor="start" x="1048.89" y="-871.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
-<text text-anchor="start" x="1128.89" y="-871.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-853.76" font-family="Helvetica,sans-Serif" font-size="11.00">ACT_INST_ID_</text>
-<text text-anchor="start" x="1048.89" y="-853.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
-<text text-anchor="start" x="1128.89" y="-853.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-835.76" font-family="Helvetica,sans-Serif" font-size="11.00">ACT_ID_</text>
-<text text-anchor="start" x="1048.89" y="-835.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(255)</text>
-<text text-anchor="start" x="1128.89" y="-835.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-817.76" font-family="Helvetica,sans-Serif" font-size="11.00">IS_ACTIVE_</text>
-<text text-anchor="start" x="1048.89" y="-817.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">bit</text>
-<text text-anchor="start" x="1128.89" y="-817.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-799.76" font-family="Helvetica,sans-Serif" font-size="11.00">IS_CONCURRENT_</text>
-<text text-anchor="start" x="1048.89" y="-799.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">bit</text>
-<text text-anchor="start" x="1128.89" y="-799.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-781.76" font-family="Helvetica,sans-Serif" font-size="11.00">IS_SCOPE_</text>
-<text text-anchor="start" x="1048.89" y="-781.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">bit</text>
-<text text-anchor="start" x="1128.89" y="-781.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-763.76" font-family="Helvetica,sans-Serif" font-size="11.00">IS_EVENT_SCOPE_</text>
-<text text-anchor="start" x="1048.89" y="-763.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">bit</text>
-<text text-anchor="start" x="1128.89" y="-763.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-745.76" font-family="Helvetica,sans-Serif" font-size="11.00">SUSPENSION_STATE_</text>
-<text text-anchor="start" x="1048.89" y="-745.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">integer</text>
-<text text-anchor="start" x="1128.89" y="-745.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-727.76" font-family="Helvetica,sans-Serif" font-size="11.00">CACHED_ENT_STATE_</text>
-<text text-anchor="start" x="1048.89" y="-727.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">integer</text>
-<text text-anchor="start" x="1128.89" y="-727.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-709.76" font-family="Helvetica,sans-Serif" font-size="11.00">SEQUENCE_COUNTER_</text>
-<text text-anchor="start" x="1048.89" y="-709.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">integer</text>
-<text text-anchor="start" x="1128.89" y="-709.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-691.76" font-family="Helvetica,sans-Serif" font-size="11.00">TENANT_ID_</text>
-<text text-anchor="start" x="1048.89" y="-691.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
-<text text-anchor="start" x="1128.89" y="-691.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<text text-anchor="start" x="912.89" y="-673.76" font-family="Helvetica,sans-Serif" font-size="11.00">PROC_DEF_KEY_</text>
-<text text-anchor="start" x="1048.89" y="-673.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(255)</text>
-<text text-anchor="start" x="1128.89" y="-673.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
-<polygon fill="none" stroke="#7a8bb0" points="908.89,-666.56 908.89,-1028.56 1136.89,-1028.56 1136.89,-666.56 908.89,-666.56"/>
+<polygon fill="#bcd2e8" stroke="transparent" points="909.89,-1018.56 909.89,-1036.56 1135.89,-1036.56 1135.89,-1018.56 909.89,-1018.56"/>
+<text text-anchor="start" x="965.39" y="-1025.76" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#1f3a5f">ACT_RU_EXECUTION</text>
+<text text-anchor="start" x="912.89" y="-1007.76" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">ID_</text>
+<text text-anchor="start" x="1048.89" y="-1006.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
+<text text-anchor="start" x="1116.89" y="-1007.76" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#b8860b">PK</text>
+<text text-anchor="start" x="912.89" y="-988.76" font-family="Helvetica,sans-Serif" font-size="11.00">REV_</text>
+<text text-anchor="start" x="1048.89" y="-988.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">integer</text>
+<text text-anchor="start" x="1128.89" y="-988.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-970.76" font-family="Helvetica,sans-Serif" font-size="11.00">ROOT_PROC_INST_ID_</text>
+<text text-anchor="start" x="1048.89" y="-970.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
+<text text-anchor="start" x="1128.89" y="-970.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-952.76" font-family="Helvetica,sans-Serif" font-size="11.00">PROC_INST_ID_</text>
+<text text-anchor="start" x="1048.89" y="-952.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
+<text text-anchor="start" x="1128.89" y="-952.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-934.76" font-family="Helvetica,sans-Serif" font-size="11.00">START_TIME_</text>
+<text text-anchor="start" x="1048.89" y="-934.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">timestamp</text>
+<text text-anchor="start" x="1128.89" y="-934.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-916.76" font-family="Helvetica,sans-Serif" font-size="11.00">BUSINESS_KEY_</text>
+<text text-anchor="start" x="1048.89" y="-916.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(255)</text>
+<text text-anchor="start" x="1128.89" y="-916.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-898.76" font-family="Helvetica,sans-Serif" font-size="11.00">PARENT_ID_</text>
+<text text-anchor="start" x="1048.89" y="-898.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
+<text text-anchor="start" x="1128.89" y="-898.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-880.76" font-family="Helvetica,sans-Serif" font-size="11.00">PROC_DEF_ID_</text>
+<text text-anchor="start" x="1048.89" y="-880.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
+<text text-anchor="start" x="1128.89" y="-880.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-862.76" font-family="Helvetica,sans-Serif" font-size="11.00">SUPER_EXEC_</text>
+<text text-anchor="start" x="1048.89" y="-862.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
+<text text-anchor="start" x="1128.89" y="-862.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-844.76" font-family="Helvetica,sans-Serif" font-size="11.00">ACT_INST_ID_</text>
+<text text-anchor="start" x="1048.89" y="-844.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
+<text text-anchor="start" x="1128.89" y="-844.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-826.76" font-family="Helvetica,sans-Serif" font-size="11.00">ACT_ID_</text>
+<text text-anchor="start" x="1048.89" y="-826.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(255)</text>
+<text text-anchor="start" x="1128.89" y="-826.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-808.76" font-family="Helvetica,sans-Serif" font-size="11.00">IS_ACTIVE_</text>
+<text text-anchor="start" x="1048.89" y="-808.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">bit</text>
+<text text-anchor="start" x="1128.89" y="-808.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-790.76" font-family="Helvetica,sans-Serif" font-size="11.00">IS_CONCURRENT_</text>
+<text text-anchor="start" x="1048.89" y="-790.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">bit</text>
+<text text-anchor="start" x="1128.89" y="-790.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-772.76" font-family="Helvetica,sans-Serif" font-size="11.00">IS_SCOPE_</text>
+<text text-anchor="start" x="1048.89" y="-772.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">bit</text>
+<text text-anchor="start" x="1128.89" y="-772.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-754.76" font-family="Helvetica,sans-Serif" font-size="11.00">IS_EVENT_SCOPE_</text>
+<text text-anchor="start" x="1048.89" y="-754.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">bit</text>
+<text text-anchor="start" x="1128.89" y="-754.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-736.76" font-family="Helvetica,sans-Serif" font-size="11.00">SUSPENSION_STATE_</text>
+<text text-anchor="start" x="1048.89" y="-736.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">integer</text>
+<text text-anchor="start" x="1128.89" y="-736.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-718.76" font-family="Helvetica,sans-Serif" font-size="11.00">CACHED_ENT_STATE_</text>
+<text text-anchor="start" x="1048.89" y="-718.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">integer</text>
+<text text-anchor="start" x="1128.89" y="-718.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-700.76" font-family="Helvetica,sans-Serif" font-size="11.00">SEQUENCE_COUNTER_</text>
+<text text-anchor="start" x="1048.89" y="-700.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">integer</text>
+<text text-anchor="start" x="1128.89" y="-700.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-682.76" font-family="Helvetica,sans-Serif" font-size="11.00">TENANT_ID_</text>
+<text text-anchor="start" x="1048.89" y="-682.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(64)</text>
+<text text-anchor="start" x="1128.89" y="-682.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text text-anchor="start" x="912.89" y="-664.76" font-family="Helvetica,sans-Serif" font-size="11.00">PROC_DEF_KEY_</text>
+<text text-anchor="start" x="1048.89" y="-664.76" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#4a6484">varchar(255)</text>
+<text text-anchor="start" x="1128.89" y="-664.76" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<polygon fill="none" stroke="#7a8bb0" points="908.89,-657.56 908.89,-1037.56 1136.89,-1037.56 1136.89,-657.56 908.89,-657.56"/>
 </g>
 <!-- ACT_RE_PROCDEF&#45;&gt;ACT_RU_EXECUTION -->
 <g id="edge4" class="edge">
@@ -843,8 +846,8 @@
 <!-- ACT_RU_EXECUTION&#45;&gt;ACT_RU_EVENT_SUBSCR -->
 <g id="edge3" class="edge">
 <title>ACT_RU_EXECUTION&#45;&gt;ACT_RU_EVENT_SUBSCR</title>
-<path fill="none" stroke="#5b7aa0" stroke-width="1.1" d="M956.95,-662.16C919.46,-556.76 873.72,-428.16 841.51,-337.63"/>
-<polygon fill="#5b7aa0" stroke="#5b7aa0" stroke-width="1.1" points="841.5,-337.58 842.39,-326.65 839.82,-332.87 838.15,-328.16 838.15,-328.16 838.15,-328.16 839.82,-332.87 833.91,-329.67 841.5,-337.58 841.5,-337.58"/>
+<path fill="none" stroke="#5b7aa0" stroke-width="1.1" d="M953.78,-653.26C916.92,-549.63 872.85,-425.72 841.55,-337.73"/>
+<polygon fill="#5b7aa0" stroke="#5b7aa0" stroke-width="1.1" points="841.53,-337.68 842.42,-326.75 839.86,-332.96 838.18,-328.25 838.18,-328.25 838.18,-328.25 839.86,-332.96 833.94,-329.76 841.53,-337.68 841.53,-337.68"/>
 </g>
 <!-- ACT_RU_EXECUTION&#45;&gt;ACT_RU_EXECUTION -->
 <g id="edge5" class="edge">
@@ -861,8 +864,8 @@
 <!-- ACT_RU_EXECUTION&#45;&gt;ACT_RU_INCIDENT -->
 <g id="edge11" class="edge">
 <title>ACT_RU_EXECUTION&#45;&gt;ACT_RU_INCIDENT</title>
-<path fill="none" stroke="#5b7aa0" stroke-width="1.1" d="M993.19,-1032.78C967.83,-1190.91 931.68,-1416.38 907.15,-1569.4"/>
-<polygon fill="#5b7aa0" stroke="#5b7aa0" stroke-width="1.1" points="907.13,-1569.5 901.1,-1578.67 906.34,-1574.44 905.55,-1579.38 905.55,-1579.38 905.55,-1579.38 906.34,-1574.44 909.99,-1580.09 907.13,-1569.5 907.13,-1569.5"/>
+<path fill="none" stroke="#5b7aa0" stroke-width="1.1" d="M991.75,-1041.78C966.49,-1199.28 931.26,-1419 907.19,-1569.14"/>
+<polygon fill="#5b7aa0" stroke="#5b7aa0" stroke-width="1.1" points="907.13,-1569.5 901.1,-1578.66 906.34,-1574.44 905.55,-1579.37 905.55,-1579.37 905.55,-1579.37 906.34,-1574.44 909.99,-1580.09 907.13,-1569.5 907.13,-1569.5"/>
 </g>
 <!-- ACT_RU_EXECUTION&#45;&gt;ACT_RU_TASK -->
 <g id="edge16" class="edge">

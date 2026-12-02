@@ -39,6 +39,19 @@ The `ACT_RU_EXECUTION` table contains all current executions. It includes
 information like the process definition, parent execution, business key, the
 current activity and different metadata about the state of the execution.
 
+Since 1.4.5-ee, `START_TIME_` holds the start time on the process-instance row.
+The engine records it even if history is disabled. Child execution rows keep it
+empty. Older instances get a value when the upgrade finds their start time in
+`ACT_HI_PROCINST`. The `ACT_IDX_EXEC_PDEF_START` index supports listing process
+instances of one definition in start-time order.
+
+- PostgreSQL and SQL Server index `(PROC_DEF_ID_, START_TIME_)` for rows
+  where `PARENT_ID_ IS NULL`. SQL Server includes `PARENT_ID_` in the index.
+- MySQL, MariaDB and Db2 index `(PROC_DEF_ID_, PARENT_ID_, START_TIME_)`.
+
+On Db2, if an earlier upgrade left `ACT_RU_EXECUTION` in REORG-pending state,
+reorganize the table before applying step 1508 by manual SQL or Liquibase.
+
 
 ## Tasks (`ACT_RU_TASK`)
 

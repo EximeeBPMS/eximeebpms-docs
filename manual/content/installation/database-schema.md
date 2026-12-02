@@ -181,6 +181,10 @@ Therefore, the procedure for patch-level updates is equivalent to that for [mino
 
 ### Manual patch level update
 
+Configure the SQL client to stop on the first statement error. For the 1.4.5
+[start-time backfill]({{< ref "/installation/database-schema-migration.md" >}}#runtime-process-instance-start-time),
+the last statement records completion. Run it only after the update has succeeded.
+
 You can find the necessary scripts on our [Artifact Repository].
 Select the respective patch version you want to update to (`$Y`) and download the scripts as a `zip` or `tar.gz` file.
 Open the `eximeebpms-sql-scripts-$Y/upgrade` folder to find all available patch scripts.
