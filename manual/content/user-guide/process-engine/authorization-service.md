@@ -226,6 +226,84 @@ Use the table prefix of your database if you configured one. For each row, eithe
 To find process instance authorizations whose resource id is a process definition key, which no longer grant anything either, replace the conditions with `A.RESOURCE_TYPE_ = 8 AND A.RESOURCE_ID_ IN (SELECT KEY_ FROM ACT_RE_PROCDEF)`.
 
 
+#### Examples: before and after the update {#definition-key-only-examples}
+
+The examples use the process `invoice` with the versions `invoice:1:100` and `invoice:2:200` (the process definition ids) and the running process instances `501` and `502`. The default check mode is the one used when `authorizationCheckRevokes` is `auto` without a revoke authorization, or `never`.
+
+**A process definition authorization with a definition id.** User `john` holds the authorization Process Definition, permission **Read**, resource id `invoice:2:200`.
+
+<table class="table matrix-table table-condensed table-hover table-bordered">
+  <tr>
+    <th>Operation</th>
+    <th>Before the update</th>
+    <th>After the update</th>
+  </tr>
+  <tr>
+    <td>List of process definitions, default check mode</td>
+    <td>Version 2 is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+  <tr>
+    <td>Reading that definition (single check)</td>
+    <td>Denied.</td>
+    <td>Denied.</td>
+  </tr>
+  <tr>
+    <td>List of process definitions, <code>authorizationCheckRevokes=always</code></td>
+    <td>Nothing is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+</table>
+
+To let `john` read the definition, grant **Read** on the key `invoice`, which opens every version.
+
+**A process instance authorization with a definition key.** User `john` holds the authorization Process Instance, permission **Read**, resource id `invoice`.
+
+<table class="table matrix-table table-condensed table-hover table-bordered">
+  <tr>
+    <th>Operation</th>
+    <th>Before the update</th>
+    <th>After the update</th>
+  </tr>
+  <tr>
+    <td>List of process instances, default check mode</td>
+    <td>Instances <code>501</code> and <code>502</code>, every instance of <code>invoice</code>.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+  <tr>
+    <td>List of process instances, <code>authorizationCheckRevokes=always</code></td>
+    <td>Nothing is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+</table>
+
+To let `john` read every instance of `invoice`, grant **Read Instance** on the process definition key `invoice`; to let him read only instance `501`, grant **Read** on the process instance `501`.
+
+**A process definition authorization with an instance id.** User `mary` holds the authorization Process Definition, permission **Read Instance**, resource id `501`.
+
+<table class="table matrix-table table-condensed table-hover table-bordered">
+  <tr>
+    <th>Operation</th>
+    <th>Before the update</th>
+    <th>After the update</th>
+  </tr>
+  <tr>
+    <td>List of process instances, default check mode</td>
+    <td>Instance <code>501</code> is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+  <tr>
+    <td>List of process instances, <code>authorizationCheckRevokes=always</code></td>
+    <td>Nothing is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+</table>
+
+To let `mary` read instance `501`, grant **Read** on the process instance `501`.
+
+Authorizations that name the right resource keep their effect: **Read Instance** on the key `invoice`, **Read** on the process instance `501`, and every authorization on `*`. The same pairing of resource id and resource type applies to tasks, variables and the history of process instances.
+
+
 ## Authorization Type
 
 There are three types of authorizations:
