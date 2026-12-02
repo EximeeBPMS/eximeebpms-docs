@@ -209,15 +209,18 @@ An authorization on a **process definition**, **decision definition** or **decis
 
 Each resource type has its own resource id: a process instance authorization names a process instance, a task authorization a task, a process definition authorization a process definition key. The engine compares a resource id only with the id of its own resource type. For example, a process instance authorization whose resource id is a process definition key grants no process instance, and a process definition authorization whose resource id is the id of a process instance grants no process instance. To let a user read every instance of a definition, grant **Read Instance** on the process definition key; to restrict a user to some instances, grant **Read** on those process instances.
 
-**Changed in the next 1.4 EE release.** Earlier versions also matched a definition id, and a resource id with the column of another resource type, when listing definitions and instances with the default check mode (`authorizationCheckRevokes` `auto` without a revoke authorization, or `never`). The result differed from a single check of the same resource and from `authorizationCheckRevokes=always`. If you created authorizations through the REST API, the legacy Admin or a script with such ids, they stop granting access after the update; the authorizations stay in the database. With authorization enabled, the engine start logs one warning, `ENGINE-03180`, with the number of authorizations on a definition that name a definition id and up to 20 of them (authorization id, resource type, resource id). This query lists them all (resource types 6, 10 and 14 are process, decision and decision requirements definitions):
+**Changed in the next 1.4 EE release.** Earlier versions also matched a definition id, and a resource id with the column of another resource type, when listing definitions and instances with the default check mode (`authorizationCheckRevokes` `auto` without a revoke authorization, or `never`). The result differed from a single check of the same resource and from `authorizationCheckRevokes=always`. If you created authorizations through the REST API, the legacy Admin or a script with such ids, they stop granting access after the update; the authorizations stay in the database. With authorization enabled, the engine start logs one warning, `ENGINE-03180`, with the number of authorizations on a definition that name a definition id and up to 20 of them (authorization id, resource type, resource id). A resource id that is also the key of a definition of the same type is not reported, because it grants access by that key. This query lists them all (resource types 6, 10 and 14 are process, decision and decision requirements definitions). The two decision conditions need the decision tables, which exist only when DMN is enabled; without DMN, leave them out:
 
 ```sql
 SELECT A.ID_, A.RESOURCE_TYPE_, A.RESOURCE_ID_, A.USER_ID_, A.GROUP_ID_
 FROM ACT_RU_AUTHORIZATION A
 WHERE (A.RESOURCE_TYPE_ = 6 AND (A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RE_PROCDEF)
-                                 OR A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RU_JOBDEF)))
-   OR (A.RESOURCE_TYPE_ = 10 AND A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RE_DECISION_DEF))
-   OR (A.RESOURCE_TYPE_ = 14 AND A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RE_DECISION_REQ_DEF))
+                                 OR A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RU_JOBDEF))
+                            AND A.RESOURCE_ID_ NOT IN (SELECT KEY_ FROM ACT_RE_PROCDEF))
+   OR (A.RESOURCE_TYPE_ = 10 AND A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RE_DECISION_DEF)
+                             AND A.RESOURCE_ID_ NOT IN (SELECT KEY_ FROM ACT_RE_DECISION_DEF))
+   OR (A.RESOURCE_TYPE_ = 14 AND A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RE_DECISION_REQ_DEF)
+                             AND A.RESOURCE_ID_ NOT IN (SELECT KEY_ FROM ACT_RE_DECISION_REQ_DEF))
 ORDER BY A.ID_
 ```
 
