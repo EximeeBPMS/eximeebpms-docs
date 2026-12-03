@@ -18,6 +18,8 @@ menu:
 
 ## Unreleased
 
+- **Breaking.** An authorization on a process definition, decision definition or decision requirements definition grants access only through the definition **key** or `*`. A definition id (or, on a process definition, a job definition id) as the resource id no longer grants access; the default check mode used to match it when listing, but no single check did. The engine start logs `ENGINE-03180` for such authorizations when authorization is enabled. Grant the key or delete the authorization; the query that finds them is in [Authorization Service]({{< ref "/user-guide/process-engine/authorization-service.md#definition-key-only" >}}).
+- **Breaking.** The default authorization check compares a resource id only with the column of its own resource type, as `authorizationCheckRevokes=always` did: a process instance authorization whose resource id is a process definition key no longer grants every instance of that definition, and a process definition authorization with an instance id no longer grants that instance. See [Authorization Service]({{< ref "/user-guide/process-engine/authorization-service.md#definition-key-only" >}}).
 - Process-definition queries return descriptions without retaining full BPMN models in the deployment cache. The description text is kept in a bounded cache, limited by `processDefinitionDescriptionCacheCapacity` and `processDefinitionDescriptionCacheMaxCharacters`; large result lists may still allocate resource bytes until the command completes.
 - Optional `bpmnModelInstanceCacheCapacity` sizes BPMN models independently. Unset inherits `cacheCapacity`; explicit values must be positive. See [Deployment Cache]({{< ref "/user-guide/process-engine/deployment-cache.md" >}}) for configuration and tradeoffs.
 

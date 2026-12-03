@@ -34,6 +34,20 @@ The methods as described work on the default process engine as given by the avai
 You may prepend `/engine/{name}` to any of the methods (unless otherwise documented) to access another engine where `{name}` is the name of the process engine as returned by `ProcessEngine#getName()`, e.g., `/engine/myEngineName/task`.
 
 
+# REST API v2
+
+**Available from the next 1.4 EE release.** Reads that the new Cockpit needs, and that cannot be added to the existing API without changing an existing operation, are offered in a second API, **v2**, beside the existing one. The existing API is not deprecated and does not change; both are used together.
+
+A v2 operation has the path `/v2/<resource>/search`, for example `/v2/process-definitions/search`, and, like every other method, `/engine/{name}/v2/...` for another engine. All v2 operations are described in the same OpenAPI document, under tags that end in "(v2)". Every v2 read follows one contract:
+
+* It is a `POST` with a JSON body of three optional parts: `filter`, the criteria, combined with AND; `sort`, a list of `{"field": ..., "order": "asc" | "desc"}`; and `page`, `{"from": ..., "limit": ...}`. A read can take further optional properties, which its description names. An unknown property, criterion or sort field is rejected with status `400`.
+* The response holds `items`, the page, and `page.totalItems`, the number of rows that match the filter, so the list and its total come in one call.
+* Every criterion whose name ends in `Like` is a SQL `LIKE` pattern, with `%` for any characters, `_` for one character and `\` as the escape character; you supply the wildcards. Unlike some `Like` parameters of the existing API, it ignores letter case.
+* Rows with equal sort values keep a stable order across pages, because the endpoint appends a unique key to your sort. `limit` is 50 if you omit it; if the engine configures a maximum number of query results, a larger `limit` of an authenticated user is rejected, as in the existing API (see [Query Maximum Results Limit Exceptions](#query-maximum-results-limit-exceptions)).
+* Errors have the format of the existing API, see [Error Handling](#error-handling).
+* A read returns, and counts, only what the user may read, under the same permissions as the corresponding lists of the existing API.
+
+
 # Error Handling
 
 For every method this documentation gives possible HTTP status codes. The error explanations do not cover all possible error causes that may arise when the request is served, for example, most of the requests will not work properly if there are problems with database access. Any of these undocumented errors will be translated to a HTTP 500 error.

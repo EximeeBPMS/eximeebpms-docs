@@ -203,6 +203,109 @@ The following resources are available:
 
 **Note:** The Resource Id should be '*' when you create new authorization with CREATE permissions only.
 
+### Definitions: the key or `*`, never an id {#definition-key-only}
+
+An authorization on a **process definition**, **decision definition** or **decision requirements definition** names the definition **key** or `*`. It applies to every version of the definition. A definition **id** (one version, for example `invoice:3:4711`) as the resource id grants nothing in every list and every command, with every [check mode](#check-revoke-authorizations); on a process definition, a **job definition** id grants nothing either. The engine does not tell a key from an id when an authorization is saved, so such an authorization is still accepted, but it never takes effect. `isUserAuthorized`, `/authorization/check` and `GET /authentication/me/permissions` answer from the stored authorizations, so an old authorization that names a definition id is still reported there although lists and commands no longer use it. Do not decide from these answers whether a user will see a definition.
+
+Each resource type has its own resource id: a process instance authorization names a process instance, a task authorization a task, a process definition authorization a process definition key. The engine compares a resource id only with the id of its own resource type. For example, a process instance authorization whose resource id is a process definition key grants no process instance, and a process definition authorization whose resource id is the id of a process instance grants no process instance. To let a user read every instance of a definition, grant **Read Instance** on the process definition key; to restrict a user to some instances, grant **Read** on those process instances.
+
+**Changed in the next 1.4 EE release.** Earlier versions also matched a definition id, and a resource id with the column of another resource type, when listing definitions and instances with the default check mode (`authorizationCheckRevokes` `auto` without a revoke authorization, or `never`). The result differed from a single check of the same resource and from `authorizationCheckRevokes=always`. If you created authorizations through the REST API, the legacy Admin or a script with such ids, they stop granting access after the update; the authorizations stay in the database. With authorization enabled, the engine start logs one warning, `ENGINE-03180`, with the number of authorizations on a definition that name a definition id and up to 20 of them (authorization id, resource type, resource id). A resource id that is also the key of a definition of the same type is not reported, because it grants access by that key. This query lists them all (resource types 6, 10 and 14 are process, decision and decision requirements definitions). The two decision conditions need the decision tables, which exist only when DMN is enabled; without DMN, leave them out:
+
+```sql
+SELECT A.ID_, A.RESOURCE_TYPE_, A.RESOURCE_ID_, A.USER_ID_, A.GROUP_ID_
+FROM ACT_RU_AUTHORIZATION A
+WHERE (A.RESOURCE_TYPE_ = 6 AND (A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RE_PROCDEF)
+                                 OR A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RU_JOBDEF))
+                            AND A.RESOURCE_ID_ NOT IN (SELECT KEY_ FROM ACT_RE_PROCDEF))
+   OR (A.RESOURCE_TYPE_ = 10 AND A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RE_DECISION_DEF)
+                             AND A.RESOURCE_ID_ NOT IN (SELECT KEY_ FROM ACT_RE_DECISION_DEF))
+   OR (A.RESOURCE_TYPE_ = 14 AND A.RESOURCE_ID_ IN (SELECT ID_ FROM ACT_RE_DECISION_REQ_DEF)
+                             AND A.RESOURCE_ID_ NOT IN (SELECT KEY_ FROM ACT_RE_DECISION_REQ_DEF))
+ORDER BY A.ID_
+```
+
+Use the table prefix of your database if you configured one. For each row, either grant the definition **key** to the same user or group with the same permissions, which opens every version, or delete the authorization (in Admin, or with `DELETE /authorization/{id}`). The engine never rewrites such a row to the key, because that would open every version without your decision.
+
+To find process instance authorizations whose resource id is a process definition key, which no longer grant anything either, replace the conditions with `A.RESOURCE_TYPE_ = 8 AND A.RESOURCE_ID_ IN (SELECT KEY_ FROM ACT_RE_PROCDEF)`.
+
+
+#### Examples: before and after the update {#definition-key-only-examples}
+
+The examples use the process `invoice` with the versions `invoice:1:100` and `invoice:2:200` (the process definition ids) and the running process instances `501` and `502`. The default check mode is the one used when `authorizationCheckRevokes` is `auto` without a revoke authorization, or `never`.
+
+**A process definition authorization with a definition id.** User `john` holds the authorization Process Definition, permission **Read**, resource id `invoice:2:200`.
+
+<table class="table matrix-table table-condensed table-hover table-bordered">
+  <tr>
+    <th>Operation</th>
+    <th>Before the update</th>
+    <th>After the update</th>
+  </tr>
+  <tr>
+    <td>List of process definitions, default check mode</td>
+    <td>Version 2 is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+  <tr>
+    <td>Reading that definition (single check)</td>
+    <td>Denied.</td>
+    <td>Denied.</td>
+  </tr>
+  <tr>
+    <td>List of process definitions, <code>authorizationCheckRevokes=always</code></td>
+    <td>Nothing is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+</table>
+
+To let `john` read the definition, grant **Read** on the key `invoice`, which opens every version.
+
+**A process instance authorization with a definition key.** User `john` holds the authorization Process Instance, permission **Read**, resource id `invoice`.
+
+<table class="table matrix-table table-condensed table-hover table-bordered">
+  <tr>
+    <th>Operation</th>
+    <th>Before the update</th>
+    <th>After the update</th>
+  </tr>
+  <tr>
+    <td>List of process instances, default check mode</td>
+    <td>Instances <code>501</code> and <code>502</code>, every instance of <code>invoice</code>.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+  <tr>
+    <td>List of process instances, <code>authorizationCheckRevokes=always</code></td>
+    <td>Nothing is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+</table>
+
+To let `john` read every instance of `invoice`, grant **Read Instance** on the process definition key `invoice`; to let him read only instance `501`, grant **Read** on the process instance `501`.
+
+**A process definition authorization with an instance id.** User `mary` holds the authorization Process Definition, permission **Read Instance**, resource id `501`.
+
+<table class="table matrix-table table-condensed table-hover table-bordered">
+  <tr>
+    <th>Operation</th>
+    <th>Before the update</th>
+    <th>After the update</th>
+  </tr>
+  <tr>
+    <td>List of process instances, default check mode</td>
+    <td>Instance <code>501</code> is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+  <tr>
+    <td>List of process instances, <code>authorizationCheckRevokes=always</code></td>
+    <td>Nothing is listed.</td>
+    <td>Nothing is listed.</td>
+  </tr>
+</table>
+
+To let `mary` read instance `501`, grant **Read** on the process instance `501`.
+
+Authorizations that name the right resource keep their effect: **Read Instance** on the key `invoice`, **Read** on the process instance `501`, and every authorization on `*`. The same pairing of resource id and resource type applies to tasks, variables and the history of process instances.
+
 
 ## Authorization Type
 
@@ -302,7 +405,7 @@ The answer covers authorizations only. An operation on data of a tenant the user
 
 Resource ids are returned as stored, while the engine compares them with the database's collation. On a database that compares them case-insensitively (SQL Server with its default collation), ids that differ only in case get rows of their own, and such a row can differ from the engine's decision. There the engine treats such ids as one id in its other queries too, for example when it looks up the latest version of a process definition by key, so give authorizations only to ids as they are used.
 
-The rows name the resource ids of the authorizations of the user, the user's groups and the global authorizations whose permissions differ from the row `*`, also ids of resources the user may not read, such as the key of a process definition or the id of another user.
+The rows name the resource ids of the authorizations of the user, the user's groups and the global authorizations whose permissions differ from the row `*`, also ids of resources the user may not read, such as the key of a process definition or the id of another user. A row for a [definition id](#definition-key-only) is listed like any other stored resource id, but grants nothing.
 
 `admin` tells whether the user is an administrator (`adminUsers` or `adminGroups`): the engine allows some operations, such as history cleanup, to administrators without a permission, but grants them no permission on resources.
 
