@@ -59,6 +59,35 @@ An incident of any type, except for **failedJob** and **failedExternalTask**, ca
 Incidents can be {{< restref page="createIncident" text="created" tag="Execution" >}} and {{< restref page="resolveIncident" text="resolved" tag="Incident" >}} through the REST API as well.
 
 
+# Reading Incidents with Related Details
+
+An incident raised in a called process instance is propagated to every calling process instance: the incident on the call activity carries no message or configuration of its own, only the ids of its *cause* incident (one level down) and its *root cause* incident (where the failure happened).
+
+Every incident read with an incident query carries its process definition key (`Incident#getProcessDefinitionKey`). On request, a query also returns what is needed to show and act on an incident without further reads per incident:
+
+```java
+List<Incident> incidents = runtimeService.createIncidentQuery()
+  .withRelatedDetails()
+  .list();
+
+Incident incident = incidents.get(0);
+incident.getActivityName();        // e.g. "Check invoice", from the BPMN
+incident.getFailedActivityName();
+Incident rootCause = incident.getRootCauseIncident();
+if (rootCause != null) {
+  rootCause.getIncidentMessage();  // the error that started the propagation
+  rootCause.getConfiguration();    // the failed job or external task id
+  rootCause.getProcessInstanceId();
+}
+```
+
+`HistoryService#createHistoricIncidentQuery` offers the same with `HistoricIncidentQuery#withRelatedDetails`. Through the REST API, pass `withRelatedDetails=true` to {{< restref page="getIncidents" text="Get Incidents" tag="Incident" >}}, {{< restref page="getIncident" text="Get Incident" tag="Incident" >}} or {{< restref page="getHistoricIncidents" text="Get Historic Incidents" tag="Historic-Incident" >}}; the details come as flat properties such as `activityName`, `rootCauseIncidentMessage` and `rootCauseIncidentConfiguration`.
+
+* **Activity names** are read from the deployed process definition and are `null` when the activity has no name. A definition not yet in the [deployment cache]({{< ref "/user-guide/process-engine/deployment-cache.md" >}}) is loaded into it once, which reads its deployment and parses its BPMN; if the engine uses more process definition versions than the cache holds (`cacheCapacity`, default 1000), raise the capacity, or definitions are read again after being evicted. For historic incidents, the names are also `null` when the process definition has been deleted. If the BPMN of a definition does not parse, or an expression in it does not compile or uses a function the engine no longer provides, its activity names are `null` and the engine logs the warning `ENGINE-26002` with the definition id; the incidents are still returned. A database failure while loading the definition or any failure while checking whether it still exists fails the read. An error that the engine identifies as an extension failure also fails the read, including when a parse listener reports the model invalid. If the definition is found deleted during loading, an extension failure that the engine does not identify as such and that has no infrastructure cause can leave the activity names `null`.
+* **Cause and root cause incidents** are only returned if the authenticated user could read them with an incident query themselves; they usually belong to another process instance, possibly of another process definition or tenant. Otherwise they are `null` and only their ids are returned.
+* Cause and root cause incidents are read for all returned incidents together, in batches of up to 1000 distinct related incident ids; the user's authorization and tenant checks can make the batches smaller. A page without propagated incidents needs no such read. Counting incidents is not affected.
+
+
 # (De-)Activate Incidents
 
 
