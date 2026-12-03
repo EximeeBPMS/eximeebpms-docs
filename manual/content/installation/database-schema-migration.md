@@ -24,7 +24,7 @@ The migration reads the database catalog to check DDL results, such as a column,
 It runs statements whose result is missing and records a schema-log row for DDL steps whose objects are already
 present. A table that exists without the columns the script creates is refused. Complete or restore it by hand.
 
-The 1.4.5 start-time backfill uses its entry in `ACT_GE_SCHEMA_LOG` as proof of completion. The migration records
+The 1.4.5-ee start-time backfill uses its entry in `ACT_GE_SCHEMA_LOG` as proof of completion. The migration records
 that entry after the update succeeds. Fresh schemas record the backfill as satisfied because they have no
 pre-upgrade instances.
 
@@ -93,8 +93,8 @@ Commands:
 
 * `migrate` applies the missing steps. On an empty database it creates the schema with the create scripts of every
   component and records every step; run it only once at a time on an empty database. `migrate --indexes-only` builds only
-  pending indexes whose tables and required columns already exist. For PostgreSQL, step 1508 waits for the
-  `START_TIME_` column added by step 1506.
+  pending indexes whose tables and required columns already exist. For example, step 1508 waits for the
+  `START_TIME_` column added by step 1506 on every database that gets its index.
 * `preview [--output <file>]` writes the SQL a migration would run, without running it and without taking the lock (to
   standard output by default), for a DBA's review.
 * `status` lists the steps that are pending, partly applied, conflicting or not recorded.
@@ -170,11 +170,45 @@ until it commits. Run it in a maintenance window on large installations. Use
 script and Liquibase build the index with plain DDL, which can block writes.
 
 On MySQL and MariaDB, the manual scripts that add the column and the index can
-be run again after an interruption: they skip an object that already exists and
-record the step only after it. On Db2, the Liquibase rollback of this upgrade
-drops the column and then reorganizes `ACT_RU_EXECUTION` through
-`SYSPROC.ADMIN_CMD`, so the rollback account needs EXECUTE on that procedure
-and REORG authority on the table. Without it, the rollback fails and the column stays.
+be run again after an interruption: they skip the column if it already exists as
+a nullable `DATETIME`, skip an existing index, and record the step only after
+it. An existing `START_TIME_` with another definition, such as `DATE` or
+`NOT NULL`, stops step 1506 with a duplicate-column error before the step is
+recorded; correct or drop that column, then run the script again.
+
+On Db2, the Liquibase rollback of this upgrade drops the column and then
+reorganizes `ACT_RU_EXECUTION` through `SYSPROC.ADMIN_CMD`, so the rollback
+account needs EXECUTE on that procedure and REORG authority on the table.
+Without it, the rollback fails and the column stays. `REORG TABLE` commits on
+its own, so if the connection breaks during this rollback, the column can
+already be gone while Liquibase still lists the changeset as applied. To
+recover, connect with the database and default schema of the original Liquibase
+run, so that the steps below act on its engine tables and tracking tables:
+
+1. Make sure the interrupted Liquibase process is no longer running.
+2. Check that `START_TIME_` is absent. If `ACT_RU_EXECUTION` is still
+   REORG-pending, run `call SYSPROC.ADMIN_CMD('REORG TABLE ACT_RU_EXECUTION')`
+   and check that the pending state has cleared.
+3. Delete the row `1506` from `ACT_GE_SCHEMA_LOG` and the changeset row from
+   the changelog table configured for that run (`DATABASECHANGELOG` by default,
+   qualified with the Liquibase schema if one was configured, for example with
+   `liquibase-schema-name`) identified by `ID = '1.4.4-to-1.4.5'`,
+   `AUTHOR = 'EximeeBPMS'` and the `FILENAME` of your EximeeBPMS changelog,
+   then commit.
+4. If the interrupted process left its lock, run `liquibase release-locks` with
+   the same connection, schema and tracking-table settings as the original run.
+
+On MySQL and MariaDB, the Liquibase rollback replaces the new index with
+`ACT_IDX_EXEC_PDEF_FK` on `PROC_DEF_ID_`, because InnoDB needs an index for the
+foreign key to `ACT_RE_PROCDEF`. That index stays after a later upgrade, where
+it is redundant but harmless.
+
+On Oracle, a manual patch script or Liquibase update that stops at its DDL
+statement has already recorded the step in `ACT_GE_SCHEMA_LOG`, because Oracle
+commits before DDL. Before running it again, check that the step's object is
+still missing (for 1506, the `START_TIME_` column), delete the row, for example
+`delete from ACT_GE_SCHEMA_LOG where ID_ = '1506'`, and commit. The automatic
+migration checks the catalog and does not need this.
 
 During a rolling upgrade, a node on 1.4.4-ee can still create an instance after
 the backfill. After upgrading all nodes, run this update once if you need to
@@ -204,7 +238,9 @@ object could not be told from a hidden one; the message names the right:
   pending; an account without it is refused with the missing right named. The migration itself also needs `EXECUTE` on
   `SYSPROC.ADMIN_CMD` and REORG authority on the engine tables (CONTROL, or SQLADM/DBADM).
 
-Applying DDL needs the right to change the schema. Backfill step 1507 also needs `SELECT` and `UPDATE` on
+Applying DDL needs the right to change the schema. On MySQL and MariaDB, the manual and Liquibase scripts of
+steps 1506 and 1508 also need `SELECT` and `UPDATE` on `ACT_GE_SCHEMA_LOG`, because they record the step with
+`on duplicate key update`. Backfill step 1507 also needs `SELECT` and `UPDATE` on
 `ACT_RU_EXECUTION`, `SELECT` on `ACT_HI_PROCINST`, and `INSERT` on `ACT_GE_SCHEMA_LOG`.
 The commands `validate`, `false`, `status` and `preview` only read.
 

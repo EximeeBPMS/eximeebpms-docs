@@ -20,9 +20,10 @@ menu:
 
 - Process-definition queries return descriptions without retaining full BPMN models in the deployment cache. The description text is kept in a bounded cache, limited by `processDefinitionDescriptionCacheCapacity` and `processDefinitionDescriptionCacheMaxCharacters`; large result lists may still allocate resource bytes until the command completes.
 - Optional `bpmnModelInstanceCacheCapacity` sizes BPMN models independently. Unset inherits `cacheCapacity`; explicit values must be positive. See [Deployment Cache]({{< ref "/user-guide/process-engine/deployment-cache.md" >}}) for configuration and tradeoffs.
-
 - Runtime process-instance responses include `startTime`, and lists can sort by it.
-  The 1.4.5 migration [fills it from history]({{< ref "/installation/database-schema-migration.md" >}}#runtime-process-instance-start-time)
+  Unless the instance id is already a sort key, the engine adds it as the last
+  one, so pages stay stable.
+  The 1.4.5-ee migration [fills it from history]({{< ref "/installation/database-schema-migration.md" >}}#runtime-process-instance-start-time)
   for existing instances when history is available.
 
 ## 1.4.4-ee {#144-ee}
