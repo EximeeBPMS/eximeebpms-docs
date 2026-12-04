@@ -27,6 +27,7 @@ menu:
   one, so pages stay stable.
   The 1.4.5-ee migration [fills it from history]({{< ref "/installation/database-schema-migration.md" >}}#runtime-process-instance-start-time)
   for existing instances when history is available.
+- Run serves `/actuator/prometheus` without a login when `eximeebpms.bpm.run.auth.enabled` is `false` (the default; `production.yml` sets `true`), including with `--webapps` only, where the endpoint is enabled. 1.4.3-ee and 1.4.4-ee always required a login. With `true`, which also requires HTTP Basic authentication for the REST API, metrics still require a login and group `metricsreader` or engine administrator privileges. Web application login requirements are unchanged. Other Actuator endpoints except `health` still require an engine administrator. See [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#http-export-and-authentication" >}}).
 
 ## 1.4.4-ee {#144-ee}
 
