@@ -537,10 +537,10 @@ For testing, we included a self-signed certificate. You should not use this in p
 server:
   ssl:
     key-store: classpath:keystore.p12
-    key-store-password: eximeebpms
+    key-store-password: camunda
     key-store-type: pkcs12
-    key-alias: eximeebpms
-    key-password: eximeebpms
+    key-alias: camunda
+    key-password: camunda
   port: 8443
 ```
 After starting EximeeBPMS Run, you can access the webapps via https://localhost:8443/eximeebpms/app/ and the REST API via https://localhost:8443/engine-rest/.
