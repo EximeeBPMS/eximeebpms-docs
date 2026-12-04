@@ -267,3 +267,39 @@ Empty ids are HTTP 400. Repeating an erasure is harmless. The bundle provides no
 protect access at deployment level before exposing this endpoint. The explicit
 `management.endpoint.aiagentdata.access` property is required even when global
 Actuator defaults allow unrestricted access. Exposure alone does not enable it.
+
+## Schema 2: kept completions and complete audit texts
+
+Connectors 1.3.0 adds migration `V2__pending_and_full_content.sql` for every
+supported dialect. It creates `<prefix>PENDING_COMP` and `<prefix>ITEM_CONTENT`;
+existing schema-1 tables and their data remain unchanged. Upgrade the worker
+schema before starting a 1.3.0 worker with `schema-update=false`. The migration
+is additive, so older workers can still use the schema, but they do not provide
+result reuse or full-content capture. Engine database ERDs are unchanged: these
+are separate worker tables.
+
+For a manual upgrade from schema 1, use the matching 1.3.0 SQL archive and the
+manual procedure above: stop workers, apply only the V2 script for the database
+and prefix, then `register-applied --from 1 --to 2 --confirm` and `validate`.
+Do not rerun V1 on an existing schema.
+
+`PENDING_COMP` keeps the generated completion for a task whose completion
+failed or had no definitive response. It works with either JDBC memory or JDBC
+audit, including agents whose conversation uses variable storage. Reuse requires
+the same task id and inputs. Accepted or obsolete results are removed; stale
+results and process-instance erasure also remove pending rows. It is not a
+permanent archive of answers.
+
+At audit level `content`, `ITEM_CONTENT` keeps gzip-compressed UTF-8 text for
+history items exceeding `audit.max-content-size` (default 4000 characters).
+Its id is the history item id, and both rows are written in one transaction.
+Shorter texts stay in the history row. Full-text retention defaults to
+`audit.retention` (90 days); `audit.content-retention` can shorten it, but final
+assistant answers always follow the audit retention. Erasure removes both rows.
+At `metadata` no prompt/result text is stored.
+
+With the secured `aiagentdata` endpoint enabled, read
+`GET /actuator/aiagentdata/{processInstanceId}`. It returns history items with
+available full texts decompressed; after shorter content retention expires,
+the stored preview remains. The read operation does not enable the endpoint
+implicitly. Treat its output as sensitive business data.

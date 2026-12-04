@@ -122,3 +122,15 @@ The engine and connectors have independent version lines. Check
 [Connector Dependencies and Compatibility]({{< ref "/reference/ai-agent-and-connectors/dependencies.md" >}})
 for the documented worker baseline, SDKs and isolated migration libraries.
 The engine's Tech Stack does not describe the connector bundle's dependencies.
+
+## Completion conflicts
+
+Since Connectors 1.3.0, `eximeebpms.connectors.defaults.completion-conflict-retries`
+(default `3`) and `.completion-conflict-backoff` (default `100ms`) control
+additional completion sends after an engine conflict or deadlock. Override them
+under `eximeebpms.connectors.connector.<id>` for one connector. The delay grows
+fourfold, randomized to 50–100% of each delay; retries stop when the next delay
+would exceed half the lock duration from the initial send. Startup warns if the
+configured delays exceed that budget. Exhaustion raises an incident. These
+settings do not repeat the connector execution and are independent of BPMN
+`retries` and `retryBackoff`.

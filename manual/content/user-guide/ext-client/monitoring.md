@@ -164,3 +164,15 @@ sum by (topic) (rate(eximeebpms_client_lock_renewal_seconds_count[5m]))
 Compare renewal frequency with queue wait, executor queue/active/max values and remaining lock time. Frequent successful renews during a large queue can indicate that fetch multiplier/lock duration should be reconsidered; requests rejected by the engine need a different investigation from transient HTTP errors. A rising HTTP `pending` gauge with a saturated pool suggests connection contention. Examine handler duration and throughput before changing lock duration, fetched-task multiplier, executor limits, maintenance pool limits or timeouts. None of these metrics changes settings automatically.
 
 The engine repository's `monitoring/examples/` contains an example Grafana dashboard and parameterized Prometheus alert template. Choose thresholds for the installation's workload; examples are not universal defaults. Histogram-based percentiles require explicitly enabled histogram buckets (for example through Spring Boot's `management.metrics.distribution.percentiles-histogram`) and do not appear by default. Use `increase`/`rate` for counters to handle resets. Do not sum database snapshot gauges from multiple engine nodes that share a database.
+
+# Connector completion failures
+
+Enterprise Connectors also publishes `eximeebpms.connectors.tasks`, its own
+connector execution timer. Since Connectors 1.3.0 an engine error during
+completion is reported as an incident (`outcome=incident`) after any configured
+conflict retries. Reusing an agent result does not increment model-call/token
+meters: no model request is made. Correlate incidents and the worker audit
+`ENGINE_ERROR` outcome with the
+[recovery procedure]({{< ref "/user-guide/ai-agent/observability.md" >}}).
+These worker behaviors require Connectors 1.3.0; upgrading only the engine or
+client monitoring modules does not enable them.

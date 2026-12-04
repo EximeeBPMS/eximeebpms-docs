@@ -72,9 +72,11 @@ explains both policies, process modification, MCP discovery and external effects
 ## Limits, errors and operations
 
 `maxModelCalls` bounds logical calls recorded in this agent instance's state.
-It is not a strict request/spending ceiling: failed attempts and rejected turn
-completions can be repeated from an earlier persisted context and incur extra
-billable calls. Worker audit/provider records are the cost-reconciliation source.
+It is not a strict request/spending ceiling: failed or replaced attempts can
+incur extra billable calls. Since Connectors 1.3.0, an engine completion error
+raises an incident. With JDBC memory or audit enabled, the generated result is
+kept and reused for the same task and unchanged inputs, including after a worker
+restart, without another model call. Worker audit/provider records are the cost-reconciliation source.
 Exceeding the recorded limit raises an incident; increase it and resolve/retry
 deliberately. A timeout,
 provider rate limit or provider server failure can consume external-task retries.
