@@ -412,6 +412,13 @@ It is strongly recommended to consider applying the following configurations.
 
 Configure SSL / HTTPS when deploying the EximeeBPMS REST APIs or web applications. This can be achieved by configuring HTTPS either on the web server itself or through a reverse proxy. Consider disable HTTP and configure HTTPS only for your web applications. Please consult the manual of your web server or reverse proxy for details.
 
+### TLS and post-quantum readiness
+
+TLS 1.3 alone does not imply post-quantum protection, and enabling hybrid key exchange on an ingress
+protects only the connections it terminates. See [Cryptography and Post-Quantum Readiness]({{< ref "/user-guide/cryptography-and-pqc-readiness.md" >}})
+for the responsibilities, the connections to check, runtime observations and how to verify the negotiated
+key-exchange group.
+
 ### Session timeout
 
 Setting up the session timeout is usually done via `web.xml` deployment descriptor. Please consult the Java Servlet specification or manual of your application server.
