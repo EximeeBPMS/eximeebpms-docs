@@ -114,7 +114,7 @@ All EximeeBPMS Enterprise Edition releases up to and including 1.4.2-ee, and Com
 
 **Solution:**
 
-Fixed in EximeeBPMS Enterprise Edition **1.4.3-ee**: the shipped configuration exposes only `health` and `prometheus`, `prometheus` requires authentication, and any other endpoint an installation exposes requires an engine administrator. Pending in the next Community Edition release. On an affected version, change `management.endpoints.web.exposure.include` in your `default.yml` or `production.yml` to `health`, or block `/actuator` at a reverse proxy. Affected versions authenticate none of the Actuator endpoints, `prometheus` included: if you keep any other endpoint exposed, restrict access to it at the network or a reverse proxy.
+Fixed in EximeeBPMS Enterprise Edition **1.4.3-ee**: the shipped configuration exposes only `health` and `prometheus`, `prometheus` requires authentication (in 1.4.3-ee and 1.4.4-ee; from the release after 1.4.4-ee only while `eximeebpms.bpm.run.auth.enabled` is `true`), and any other endpoint an installation exposes requires an engine administrator. Pending in the next Community Edition release. On an affected version, change `management.endpoints.web.exposure.include` in your `default.yml` or `production.yml` to `health`, or block `/actuator` at a reverse proxy. Affected versions authenticate none of the Actuator endpoints, `prometheus` included: if you keep any other endpoint exposed, restrict access to it at the network or a reverse proxy.
 
 ---
 
