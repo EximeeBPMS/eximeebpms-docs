@@ -197,7 +197,7 @@ The script then exits with code 1 without starting the server or opening a brows
 
 ## Monitoring
 
-Run can expose engine metrics for Prometheus at `/actuator/prometheus`. Measurement is disabled in `default.yml` and enabled in `production.yml`; HTTP exposure is configured separately. Both files expose only the Actuator endpoints `health` and `prometheus`. Run requires a login only for `prometheus`: any other Actuator endpoint you add to `management.endpoints.web.exposure.include` is open to everyone who can reach Run, so do not add `*`. See [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#http-export-and-authentication" >}}) for configuration and for who may read the metrics.
+Run can expose engine metrics for Prometheus at `/actuator/prometheus`. Measurement is disabled in `default.yml` and enabled in `production.yml`; HTTP exposure is configured separately. Both files expose only the Actuator endpoints `health` and `prometheus`. `health` is open. `prometheus` requires a login while `eximeebpms.bpm.run.auth.enabled` is `true`; with `false`, anyone who can reach Run reads the metrics, including with `--webapps` only. Setting it to `true` also requires HTTP Basic authentication for the REST API. Web application login requirements are unchanged. Any other Actuator endpoint you add to `management.endpoints.web.exposure.include` requires an engine administrator, but do not add `*`. See [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#http-export-and-authentication" >}}) for configuration and for who may read the metrics.
 
 ## Database
 
