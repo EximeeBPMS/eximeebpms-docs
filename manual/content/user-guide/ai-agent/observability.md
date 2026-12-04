@@ -24,8 +24,10 @@ The AI Task uses worker audit/model metrics but does not create engine ad-hoc tu
 
 ## Audit and metrics
 
-Metadata is the default audit content level. `content` additionally stores bounded prompt, tool and
-model content; these can contain personal data. An individual agent may lower the worker's configured
+Metadata is the default audit content level. Since Connectors 1.3.0, `content`
+stores complete recorded user prompts, tool results and model answers; these can
+contain personal data. SQL history rows retain a bounded preview, with longer
+texts compressed in a separate table. System prompts are not recorded. An individual agent may lower the worker's configured
 level, never raise it. Invalid `audit.content-level` configuration fails during property binding.
 The audit records early turn failures too, including invalid storage/context settings. Late callbacks
 for an erased or removed turn do not recreate audit items. Metadata names are bounded in UTF-8 bytes
@@ -99,3 +101,31 @@ total null if any of its attempt reports has an unknown value.
    states, rather than treating an absent completed result as evidence of cancellation.
 4. Apply retention/erasure separately to engine history and
    [worker JDBC data]({{< ref "/user-guide/ai-agent/jdbc-storage.md" >}}).
+
+## Completion errors and recovering an answer
+
+Since Connectors 1.3.0, engine conflicts (code `1`) and deadlocks (`10000`)
+retry the same completion without running the connector or tool again. Other
+engine errors, and exhausted conflict retries, raise an incident immediately.
+The worker audit outcome `ENGINE_ERROR` means the answer was generated but the
+engine did not accept the completion. Its failure diagnostic carries the error
+code; the engine incident carries the engine's detailed message. Model calls
+remain recorded even though the process did not advance.
+
+1. Find the incident and correlate its external task id with the worker's turn.
+2. Read the audit through `GET /actuator/aiagentdata/{processInstanceId}` after
+   enabling and securing the endpoint as described in
+   [JDBC Storage and Administration]({{< ref "/user-guide/ai-agent/jdbc-storage.md" >}}).
+   At content level `content`, the full final answer remains available for the
+   audit retention period even when engine completion failed.
+3. Fix the engine-side cause, then set retries on the external task. With JDBC
+   enabled, the agent sends its kept result for the same task and unchanged inputs
+   without calling the model. Changed inputs require a new turn execution.
+4. If repeated uncertain deliveries reach `max-result-deliveries`, the worker
+   reports an incident. A confirmed incident report resets the delivery allowance
+   for a later operator retry. Without confirmation it remains exhausted.
+
+The single-shot AI Task and other connectors do not keep results across task
+redelivery: resolving their incident may execute the external operation again.
+A lost HTTP response remains an uncertain outcome; the engine may have accepted
+it. This mechanism does not provide exactly-once execution of external effects.

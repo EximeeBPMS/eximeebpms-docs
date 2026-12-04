@@ -45,6 +45,9 @@ Prefix `eximeebpms.connectors`:
 | `shutdown-timeout` | `30s` | Drain running tasks with lock extension; allow another 15 seconds for MCP teardown |
 | `defaults.enabled` | `true` | Subscribe connectors to their topics |
 | `defaults.max-concurrency` | `16` | Concurrent tasks per connector |
+| `defaults.completion-conflict-retries` | `3` | Additional completion sends after an engine conflict, without executing the connector again (Connectors 1.3.0) |
+| `defaults.completion-conflict-backoff` | `100ms` | Initial conflict delay, multiplied by four per resend with jitter |
+| `connector.<id>.completion-conflict-retries`, `.completion-conflict-backoff` | Inherit defaults | Per-connector completion policy |
 | `defaults.lock-duration` | `1m` | Initial lock and repeated extension duration |
 | `connector.<id>.enabled` | Inherit defaults | Per-id subscription override |
 | `connector.<id>.max-concurrency` | Inherit defaults | Per-id concurrency override |
@@ -86,6 +89,7 @@ Prefix `eximeebpms.connectors.aiagent`:
 
 | Property | Default | Meaning |
 | --- | --- | --- |
+| `max-result-deliveries` | `3` | Deliveries of a kept agent result before an incident; requires JDBC memory or audit (Connectors 1.3.0) |
 | `default-context-window-size` | `20` | Conversation window when absent from model inputs |
 | `default-max-model-calls` | `10` | Agent instance model-call bound |
 | `default-task-max-model-calls` | `3` | Single-shot task bound, including response corrections |
@@ -129,8 +133,9 @@ Prefix `eximeebpms.connectors.aiagent`:
 | `memory.jdbc.enabled` | `false` | Enable store `jdbc` |
 | `memory.jdbc.retention` | `30d` | Retain conversation after its process instance ends |
 | `audit.enabled` | `false` | Persist worker turn/model audit |
-| `audit.content-level` | `metadata` | `content` also records bounded prompts/results; agent can lower the level |
-| `audit.max-content-size` | `4000` | Characters per recorded content item |
+| `audit.content-level` | `metadata` | `content` also records complete prompts/results; preview size is bounded; agent can lower the level |
+| `audit.max-content-size` | `4000` | Characters in each SQL preview; longer full texts are stored compressed |
+| `audit.content-retention` | Same as `audit.retention` | Optional shorter full-text retention; final answers always follow audit retention |
 | `audit.retention` | `90d` | Worker audit retention |
 | `jdbc.schema-update` | `true` | Migrate at startup; `false` validates read-only |
 | `jdbc.table-prefix` | `EXB_AGENT_` | A letter followed by letters, digits or underscores, at most 18 characters; normalized uppercase |
@@ -144,7 +149,7 @@ driver for persistent storage. No explicit data source and disabled JDBC
 features produce no embedded pool in the bundle. Schema tool command settings
 use `EXIMEEBPMS_SCHEMA_*`, not the worker's property prefix.
 
-Agent erasure is disabled by default. Set
+Agent audit reads and erasure are disabled by default. Set
 `management.endpoint.aiagentdata.access` explicitly and expose `aiagentdata`
 only behind authentication. Global Actuator access defaults do not enable it.
 The endpoint erases worker records/marks for selected process instances, not
