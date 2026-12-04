@@ -22,6 +22,11 @@ menu:
 - **Breaking.** The default authorization check compares a resource id only with the column of its own resource type, as `authorizationCheckRevokes=always` did: a process instance authorization whose resource id is a process definition key no longer grants every instance of that definition, and a process definition authorization with an instance id no longer grants that instance. See [Authorization Service]({{< ref "/user-guide/process-engine/authorization-service.md#definition-key-only" >}}).
 - Process-definition queries return descriptions without retaining full BPMN models in the deployment cache. The description text is kept in a bounded cache, limited by `processDefinitionDescriptionCacheCapacity` and `processDefinitionDescriptionCacheMaxCharacters`; large result lists may still allocate resource bytes until the command completes.
 - Optional `bpmnModelInstanceCacheCapacity` sizes BPMN models independently. Unset inherits `cacheCapacity`; explicit values must be positive. See [Deployment Cache]({{< ref "/user-guide/process-engine/deployment-cache.md" >}}) for configuration and tradeoffs.
+- Runtime process-instance responses include `startTime`, and lists can sort by it.
+  Unless the instance id is already a sort key, the engine adds it as the last
+  one, so pages stay stable.
+  The 1.4.5-ee migration [fills it from history]({{< ref "/installation/database-schema-migration.md" >}}#runtime-process-instance-start-time)
+  for existing instances when history is available.
 
 ## 1.4.4-ee {#144-ee}
 
