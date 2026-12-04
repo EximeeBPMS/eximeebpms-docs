@@ -9,7 +9,7 @@ menu:
 ---
 
 {{< note title="Enterprise Edition only" class="warning" >}}
-This reference describes Enterprise Connectors **1.0.0-ee**, consuming released
+This reference describes Enterprise Connectors **1.2.0-ee**, consuming released
 Enterprise engine **1.4.3-ee**. The worker and engine have independent version
 lines. Use matching connector modules and templates from the same worker release.
 {{< /note >}}
@@ -18,11 +18,11 @@ lines. Use matching connector modules and templates from the same worker release
 
 | Component | Documented baseline | Meaning |
 | --- | --- | --- |
-| Enterprise Connectors | `1.0.0-ee` | Own release line; a connector version is not an engine version |
+| Enterprise Connectors | `1.2.0-ee` | Own release line; a connector version is not an engine version |
 | Enterprise engine dependency | `1.4.3-ee` | Ad-hoc turn/result/history contract consumed by this release |
 | Java | `21` minimum | Connector compilation/runtime baseline |
-| Stock bundle image | Alpine `3.24`, OpenJDK `25` | The image runtime is separate from the minimum Java baseline; stdio runtimes are not bundled |
-| Spring Boot BOM | `4.1.2` | Connector root POM's declared Boot line, independent of the engine's current Boot version |
+| Stock bundle image | Alpine `3.24`, OpenJDK `25` (`openjdk25-jre-headless>=25.0.5.1_p2-r0`) | The image runtime is separate from the minimum Java baseline; stdio runtimes are not bundled |
+| Spring Boot BOM | `4.2.0` | Connector root POM's declared Boot line, independent of the engine's current Boot version |
 
 [Deployment and Operations]({{< ref "/user-guide/ai-agent/running-the-connectors.md" >}})
 explains bundle and embedded deployment. Use one connector release version across
@@ -37,14 +37,14 @@ and the engine's license book.
 
 | Purpose | Maven artifact or BOM | Declared version |
 | --- | --- | --- |
-| OpenAI provider | `com.openai:openai-java-core` | `4.100.0` |
-| Anthropic provider | `com.anthropic:anthropic-java-core` | `3.5.0` |
-| MCP SDK | `io.modelcontextprotocol.sdk:mcp-bom` (`mcp-core`, `mcp-json-jackson2`) | `2.1.0` |
-| MCP WebClient transport | `org.springframework.ai:mcp-spring-webflux` | `2.0.2` |
-| Model/tool JSON Schema validation | `com.networknt:json-schema-validator` | `3.0.8` |
-| Private JDBC migration runtime | `org.flywaydb:flyway-core` and database modules | `13.12.0` |
-| Private migration Jackson core/databind | `tools.jackson.core:jackson-core`, `jackson-databind` | `3.2.4` |
-| Private migration Jackson annotations | `com.fasterxml.jackson.core:jackson-annotations` | `2.22` |
+| OpenAI provider | `com.openai:openai-java-core` | `4.113.0` |
+| Anthropic provider | `com.anthropic:anthropic-java-core` | `3.14.0` |
+| MCP SDK | `io.modelcontextprotocol.sdk:mcp-bom` (`mcp-core`, `mcp-json-jackson2`) | `2.2.0` |
+| MCP WebClient transport | `org.springframework.ai:mcp-spring-webflux` | `2.1.0` |
+| Model/tool JSON Schema validation | `com.networknt:json-schema-validator` | `3.0.9` |
+| Private JDBC migration runtime | `org.flywaydb:flyway-core` and database modules | `13.13.0` |
+| Private migration Jackson core/databind | `tools.jackson.core:jackson-core`, `jackson-databind` | `3.3.0` |
+| Private migration Jackson annotations | `com.fasterxml.jackson.core:jackson-annotations` | `2.23` |
 
 Provider SDK version, vendor API version and model name are different settings.
 An SDK upgrade does not automatically expose new options through the connector.
