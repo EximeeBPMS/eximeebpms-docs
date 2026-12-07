@@ -46,9 +46,13 @@ that only find results missing. This works on an engine that supports the
 `awaitedFlows` result field (see
 [Awaiting several results]({{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md#awaiting-several-results" >}})).
 The agent reads the engine's version once and keeps it, so restart the worker
-after you downgrade the engine. On an older engine, or when the version cannot be
-read, the agent still works and gets one turn per result; the log at `WARN` level
-says once when the engine refuses the version request with 403 or 404.
+after you upgrade the engine to benefit. If an engine rejects the declaration
+nevertheless, for example after a downgrade, the agent sends the same result
+once more without it and keeps doing so until the worker restarts. On an older
+engine, or when the version cannot be read, the agent still works and gets one
+turn per result; the log at `WARN` level
+says once when the engine refuses the version request with 403 or 404, and once
+when it rejects the declaration.
 
 Events, process instance modification and flows activated through the API still
 wake the agent immediately, as before.
