@@ -580,6 +580,10 @@ After starting EximeeBPMS Run, you can access the webapps via https://localhost:
   </tr>
 </table>
 
+## Large requests
+
+EximeeBPMS Run logs every request whose body reaches 1 MB, and can reject requests declaring a larger body than a maximum size with `413`. Configure it with the `eximeebpms.bpm.large-request.*` properties; see [Large Requests]({{< ref "/user-guide/large-requests.md" >}}).
+
 ## Logging
 
 EximeeBPMS provides fine-grained and customizable logging. An overview of the available logging categories can be found in the [Logging User Guide]({{< ref "/user-guide/logging.md#process-engine" >}}).
