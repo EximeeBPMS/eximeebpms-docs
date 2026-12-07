@@ -621,6 +621,14 @@ Should the target process definition contain new sub processes that no existing 
 
 Embedded/Event/Transaction sub processes can be mapped interchangeably. For example, it is possible to map an embedded sub process to an event sub process.
 
+### Ad-hoc Subprocess
+
+An active [ad-hoc subprocess]({{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md#process-instance-migration" >}})
+is migrated as it is, with its inner flows, event subprocesses, open decision task and pending jobs. It maps only to
+an ad-hoc subprocess in the same mode, with the same output collection and in the same flow scope; elements cannot be
+moved into or out of it. The instructions for its inner instances (`<id>#innerInstance`) are added when the plan maps
+the ad-hoc subprocess.
+
 ### Call Activity
 
 Call activities are migrated like any other activity. The called BPMN process instance is not changed. It can be migrated separately.
@@ -844,6 +852,7 @@ migrated if they are instances of the following element types:
   * Embedded Sub Process
   * Event Sub Process
   * Transaction Sub Process
+  * Ad-hoc Sub Process, with its inner instances
   * Call Activity
 * Gateways
   * Parallel Gateway

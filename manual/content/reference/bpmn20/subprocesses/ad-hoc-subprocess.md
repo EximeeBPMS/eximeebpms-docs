@@ -223,6 +223,68 @@ follows rules of its own inside an ad-hoc subprocess: a start without ancestor, 
 ancestor, is an activation; a start within a running inner flow names that flow as ancestor; cancelling the last
 element of an inner flow ends that inner flow only.
 
+# Process Instance Migration
+
+A process instance in which an ad-hoc subprocess is active can be
+[migrated]({{< ref "/user-guide/process-engine/process-instance-migration.md" >}}) to another process definition, as
+long as the ad-hoc subprocess keeps its place in the process. The migration moves the instance as it is: nothing is
+started, recreated or evaluated again.
+
+A migration plan must follow these rules, or creating it fails with a message that names the rule:
+
+* The ad-hoc subprocess maps to an ad-hoc subprocess in the same mode (worker-driven, with `camunda:topic`, or not)
+  and with the same output collection variable. Its id may change.
+* It stays in the same flow scope: an ad-hoc subprocess at process level stays at process level, and one inside a
+  subprocess stays in the subprocess that subprocess maps to.
+* Elements inside the ad-hoc subprocess keep their flow scope. No element moves into the ad-hoc subprocess or out of
+  it.
+* The inner instances of the ad-hoc subprocess (`<id>#innerInstance`) map to the inner instances of the target ad-hoc
+  subprocess. You do not need to write this instruction: when a plan maps the ad-hoc subprocess, the engine adds it,
+  also when the id changes.
+
+`mapEqualActivities()` maps the ad-hoc subprocess, its inner instances, its event subprocesses and the elements inside
+when their ids are unchanged. If the ad-hoc subprocess has a new id, map it explicitly, together with the elements
+inside it:
+
+```java
+MigrationPlan plan = runtimeService
+  .createMigrationPlan(sourceProcessDefinitionId, targetProcessDefinitionId)
+  .mapActivities("adHoc", "agent")
+  .mapActivities("askHuman", "askHuman")
+  .mapActivities("checkOrder", "checkOrder")
+  .mapActivities("afterAdHoc", "afterAdHoc")
+  .build();
+```
+
+Every active instance of the ad-hoc subprocess, its inner flows and its event subprocesses must be mapped; otherwise
+the migration of that process instance is rejected. An element that is running in the instance and does not exist in
+the target cannot be migrated either.
+
+What a migration keeps, with the same ids:
+
+* the ad-hoc subprocess instance, its inner flows and event subprocesses, and the activity instances in them;
+* the open decision task of a worker-driven ad-hoc subprocess, with its lock, worker and retries, so that the worker
+  that holds it can complete it, and the turn task's incident if it has one;
+* user tasks, external tasks of tools (with their lock), and the jobs that complete inner flows;
+* the variables, including the output collection and the awaited flows.
+
+A non-interrupting timer event subprocess whose timer has already fired is not started again.
+
+What changes:
+
+* everything moves to the target process definition, so a turn activates the target's elements, and later turns are
+  created there;
+* `adHocSubProcessElements` describes the target's activatable elements, so a worker sees new tools from its next
+  decision. This update is not a change of process data: it calls no variable listener and triggers no conditional
+  event;
+* a decision task fetched after the migration carries the target's extension properties.
+
+Turns written to history before the migration keep the source process definition.
+
+To make a change that these rules do not allow, such as moving the ad-hoc subprocess into another subprocess, wait
+until the ad-hoc subprocess has completed. Mark the element after it as `camunda:asyncBefore="true"`: an instance then
+waits in an asynchronous continuation after the ad-hoc subprocess, which migrates like any other.
+
 # Modeling in Camunda Modeler
 
 Model ad-hoc subprocesses in Camunda Modeler in **Camunda 7** mode, which writes the `camunda:` extensions the engine
@@ -268,15 +330,6 @@ the `eximeebpms:` prefix in the XML tab first, or open it with the plugin, which
 
 Camunda 8 mode cannot be used: it writes `zeebe:` extensions and FEEL expressions, which the engine does not read
 or evaluate. A Camunda 8 diagram with a service task fails to deploy, and its ad-hoc settings would be ignored.
-
-{{< note title="" class="info" >}}
-<ul>
-  <li>A process instance in which an ad-hoc subprocess is active cannot be
-    <a href="{{< ref "/user-guide/process-engine/process-instance-migration.md" >}}">migrated</a>: the migration is
-    rejected, since the ad-hoc subprocess and its inner flows are not supported activity types for migration, and a
-    migration plan does not map them.</li>
-</ul>
-{{< /note >}}
 
 # Worker-Driven Execution
 
