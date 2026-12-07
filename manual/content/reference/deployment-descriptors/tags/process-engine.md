@@ -844,6 +844,22 @@ The following is a list with the most commonly used process engine configuration
   </tr>
 
   <tr>
+    <td><a name="taskDescriptionOverflow"></a><code>taskDescriptionOverflow</code></td>
+    <td>String</td>
+    <td>
+      What happens when a task description evaluated from the <code>documentation</code> of the model does not fit the description column of the database (4000, on Oracle 2000, in the unit of the database). <code>truncate</code> stores the beginning of the text, ends it with the <a href="#taskDescriptionTruncationMarker">truncation marker</a> and logs the warning <code>ENGINE-03188</code>. <code>fail</code> refuses the description. A description set through the API is always refused. Default value: <code>truncate</code>. Any other value stops the engine at start.
+    </td>
+  </tr>
+
+  <tr>
+    <td><a name="taskDescriptionTruncationMarker"></a><code>taskDescriptionTruncationMarker</code></td>
+    <td>String</td>
+    <td>
+      The text that ends a truncated task description. It counts within the limit, so it must be shorter than the limit. Empty for no marker. Default value: <code>… [truncated]</code>.
+    </td>
+  </tr>
+
+  <tr>
     <td><a name="enableCmdExceptionLogging"></a><code>enableCmdExceptionLogging</code></td>
     <td>Boolean</td>
     <td>Set to <code>false</code>, to disable logging of unhandled exceptions that occur during command execution. The default setting for this flag is <code>true</code>. Note: There might be duplicate log entries for command exceptions (e.g. when a job fails).

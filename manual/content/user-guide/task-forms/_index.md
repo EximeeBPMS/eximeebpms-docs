@@ -438,7 +438,8 @@ The following built-in validators are supported out of the box:
     <tr>
       <td>readonly</td>
       <td>
-        <p>Applicable to all types. Makes sure no input is submitted for the given form field.</p>
+        <p>Applicable to all types. Makes sure the submitted form does not change the given form field. A submission that carries no value for the field is accepted. A submission that carries exactly the current value is accepted too: the current value is the process variable with the id of the field or, while there is no such variable, the default value of the field. When the variable exists, the submission changes nothing. Without a variable, the default value is written once, as for a submission without a value. Any other value, including the same text with other line endings or without line breaks or surrounding whitespace, is refused with <code>validation of readonly failed</code>.</p>
+        <p>This differs from Camunda 7, which refuses every submitted value. It allows the generated task forms to submit a form whose read-only field holds a multi-line or a long text. Known limits: a <code>Date</code> variable with milliseconds, and a <code>String</code> field that has no value but is submitted as an empty string, can still be refused, because the form sends them in another form than the stored one.</p>
         <p>
           <code>
             &lt;camunda:constraint name=&quot;readonly&quot; /&gt;

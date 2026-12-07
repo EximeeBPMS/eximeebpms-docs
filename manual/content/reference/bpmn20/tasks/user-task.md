@@ -39,6 +39,12 @@ The description text can be retrieved from the task in the standard Java way:
 task.getDescription();
 ```
 
+The description is stored in a database column of limited length: 4000 characters on most databases, 2000 on Oracle. The limit is counted in the unit of the database: characters on PostgreSQL and MySQL, UTF-16 code units on SQL Server, H2 and Oracle, and UTF-8 bytes on DB2, where text with non-ASCII letters reaches the limit with fewer characters. The description is meant to be a short summary of the task. Keep long content, for example a report produced by a previous step, in a process variable and show it in the task form. A `String` variable can be much longer than a description.
+
+When the description is an expression, for example `<documentation>${report}</documentation>`, and its result does not fit the column, the engine by default stores the beginning of the text, ends it with the marker `… [truncated]`, and logs the warning `ENGINE-03188` with the task id and both sizes. The task is created and the process continues. The process variable keeps the full text. Two process engine properties change this behavior: `taskDescriptionOverflow` set to `fail` refuses a description that does not fit, so the command that creates the task fails with `ENGINE-03189`, and `taskDescriptionTruncationMarker` sets the text that ends a truncated description (it counts within the limit). See [Process Engine Configuration]({{< ref "/reference/deployment-descriptors/tags/process-engine.md#taskDescriptionOverflow" >}}) and, for Spring Boot, [`eximeebpms.bpm.task-description`]({{< ref "/user-guide/spring-boot-integration/configuration.md#eximeebpms-engine-properties" >}}).
+
+A description set through the API (`TaskService#setDescription`, `TaskService#saveTask`, or the REST API `PUT /task/{id}` and `POST /task/create`) is never truncated. A description above the limit is refused with the error `ENGINE-03190`, and the REST API answers with status `400`. A task listener that sets the description with `DelegateTask#setDescription` is bound by the same limit, but its failure wraps the error (`ENGINE-03051` containing `ENGINE-03190`), so the command that triggered the listener fails.
+
 
 # Properties
 
