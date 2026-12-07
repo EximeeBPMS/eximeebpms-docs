@@ -161,14 +161,19 @@ What it costs and saves:
   apart, for example agents that wait for people between turns; with `5m`
   such a call usually writes the prefix again, unless another call with the
   same prefix used it in the meantime.
+- Choose `1h` when AI task executions with the same system prompt are more
+  than 5 minutes apart.
 
 A custom `endpoint` (a gateway or a proxy to another platform) gets no cache
 marks unless `promptCache` is set, because some of them reject the field. Set
-`promptCache` once the endpoint is known to accept Anthropic's
-`cache_control` both on content blocks and at the top level of the request:
-the agent sends both, the second only while its window holds the whole
-conversation, so an endpoint that rejects it fails only on those calls. Setting both `promptCache` and `cache_control` in `options` is
-an invalid configuration; `cache_control` in `options` alone works as before
+`promptCache` once the endpoint is known to accept what the element sends.
+An AI task sends Anthropic's `cache_control` only on the non-blank system
+prompt sent in the request, which can be generated from `response.schema`.
+An agent also sends it at the top level of the request while its context
+window leaves no message out, typically on its first call; an endpoint that
+rejects the top-level field fails the calls that carry it.
+Setting both `promptCache` and `cache_control` in `options` is an invalid
+configuration; `cache_control` in `options` alone works as before
 and replaces the provider's own marks.
 
 Cache reads and writes appear in the audit and the token metrics (see
