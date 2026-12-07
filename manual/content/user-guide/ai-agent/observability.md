@@ -121,9 +121,20 @@ remain recorded even though the process did not advance.
 3. Fix the engine-side cause, then set retries on the external task. With JDBC
    enabled, the agent sends its kept result for the same task and unchanged inputs
    without calling the model. Changed inputs require a new turn execution.
-4. If repeated uncertain deliveries reach `max-result-deliveries`, the worker
-   reports an incident. A confirmed incident report resets the delivery allowance
-   for a later operator retry. Without confirmation it remains exhausted.
+4. `max-result-deliveries` counts every delivery attempt of a kept result,
+   including the first one and attempts receiving a definite engine error.
+   Immediate conflict resends within one execution count as one delivery.
+   The counter is saved before transport, so a crash can consume an attempt
+   without sending it. After the allowance is spent, the next task delivery
+   raises a separate delivery-limit incident without sending the result.
+   Only confirmation of that incident report resets the allowance. Another
+   operator retry is then needed to send the result; a lost failure report
+   leaves the allowance exhausted.
+
+For example, with the default limit `3`, three definite engine errors spend
+all three attempts. If the cause is then fixed, the next operator retry still
+raises the delivery-limit incident. Resolve/retry that incident once more to
+send the kept result with a fresh allowance, without another model call.
 
 The single-shot AI Task and other connectors do not keep results across task
 redelivery: resolving their incident may execute the external operation again.

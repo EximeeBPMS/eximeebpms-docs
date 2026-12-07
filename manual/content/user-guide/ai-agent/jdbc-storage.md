@@ -283,12 +283,15 @@ manual procedure above: stop workers, apply only the V2 script for the database
 and prefix, then `register-applied --from 1 --to 2 --confirm` and `validate`.
 Do not rerun V1 on an existing schema.
 
-`PENDING_COMP` keeps the generated completion for a task whose completion
-failed or had no definitive response. It works with either JDBC memory or JDBC
+`PENDING_COMP` saves each generated completion before its first send, so the
+result exists before the engine can expose an incident or the worker can restart. It works with either JDBC memory or JDBC
 audit, including agents whose conversation uses variable storage. Reuse requires
-the same task id and inputs. Accepted or obsolete results are removed; stale
-results and process-instance erasure also remove pending rows. It is not a
-permanent archive of answers.
+the same task id and inputs. Confirmed accepted or obsolete results are removed;
+stale results and process-instance erasure also remove pending rows. If the
+engine commits the completion but its HTTP response is lost, the completed task
+will never return to the worker. Its row can therefore remain until retention
+or explicit erasure, with the full answer even at audit level `metadata`.
+It is not a permanent archive of answers.
 
 At audit level `content`, `ITEM_CONTENT` keeps gzip-compressed UTF-8 text for
 history items exceeding `audit.max-content-size` (default 4000 characters).
@@ -298,8 +301,31 @@ Shorter texts stay in the history row. Full-text retention defaults to
 assistant answers always follow the audit retention. Erasure removes both rows.
 At `metadata` no prompt/result text is stored.
 
-With the secured `aiagentdata` endpoint enabled, read
-`GET /actuator/aiagentdata/{processInstanceId}`. It returns history items with
+Reading is a separate opt-in from erasure. In addition to enabling and securing
+`aiagentdata`, set `eximeebpms.connectors.aiagent.audit.read-enabled=true`
+(default `false`) and enable JDBC audit. Then read
+`GET /actuator/aiagentdata/{processInstanceId}`. Existing erasure-only
+configuration leaves GET disabled (HTTP 400). It returns history items with
 available full texts decompressed; after shorter content retention expires,
 the stored preview remains. The read operation does not enable the endpoint
 implicitly. Treat its output as sensitive business data.
+
+### Erasure while schema-1 and schema-2 workers coexist
+
+Before a rolling upgrade, route every `aiagentdata` erasure request to a
+schema-2 or newer worker with all JDBC features holding the instance's data
+enabled. Disable `aiagentdata` on schema-1 workers with
+`management.endpoint.aiagentdata.access=none`. Also set their
+`eximeebpms.connectors.aiagent.jdbc.cleanup.enabled=false` for the duration
+of the rollout; keep cleanup enabled on V2 workers. Restore the normal cleanup
+configuration after all workers are upgraded.
+
+V1 workers do not know `PENDING_COMP` or `ITEM_CONTENT`: their erasure can
+report success while leaving these rows, and their cleanup does not account
+for them when removing erasure marks. V2 excludes marked instances from pending
+result reuse and audit reads, and its cleanup removes marked pending rows and
+full texts whose history items disappeared. This protects reads while remnants
+are being removed; it does not make V1 an adequate erasure endpoint.
+
+Repeat through V2 any erasure served by V1 after V2 data was written. If a V2
+erasure worker is not yet available, pause erasure requests during the upgrade.

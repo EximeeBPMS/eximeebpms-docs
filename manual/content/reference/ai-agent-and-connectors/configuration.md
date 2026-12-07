@@ -133,6 +133,7 @@ Prefix `eximeebpms.connectors.aiagent`:
 | `memory.jdbc.enabled` | `false` | Enable store `jdbc` |
 | `memory.jdbc.retention` | `30d` | Retain conversation after its process instance ends |
 | `audit.enabled` | `false` | Persist worker turn/model audit |
+| `audit.read-enabled` | `false` | Separately opt in to protected `aiagentdata` audit reads; erasure access alone does not allow GET |
 | `audit.content-level` | `metadata` | `content` also records complete prompts/results; preview size is bounded; agent can lower the level |
 | `audit.max-content-size` | `4000` | Characters in each SQL preview; longer full texts are stored compressed |
 | `audit.content-retention` | Same as `audit.retention` | Optional shorter full-text retention; final answers always follow audit retention |
