@@ -158,11 +158,11 @@ What it costs and saves:
   prompt) are cached per instance only.
 - Caches belong to an Anthropic workspace; nothing is shared across workspaces.
 - Choose `1h` for agents whose model calls are usually more than 5 minutes
-  apart, for example agents that wait for people between turns; with `5m`
-  such a call usually writes the prefix again, unless another call with the
-  same prefix used it in the meantime.
+  but less than an hour apart, for example agents that wait for people
+  between turns; with `5m` such a call usually writes the prefix again, unless
+  another call with the same prefix used it in the meantime.
 - Choose `1h` when AI task executions with the same system prompt are more
-  than 5 minutes apart.
+  than 5 minutes but less than an hour apart.
 
 A custom `endpoint` (a gateway or a proxy to another platform) gets no cache
 marks unless `promptCache` is set, because some of them reject the field. Set
