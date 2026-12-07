@@ -62,6 +62,19 @@ out of the box, so both deployment methods can be used in namespaces enforcing
 `pod-security.kubernetes.io/enforce: restricted`. Rendered manifests are checked with
 [kube-score](https://github.com/zegl/kube-score) in CI to guard against regressions.
 
+## TLS at the ingress
+
+`ingress.tls` selects a certificate Secret; it does not set protocol versions or key-exchange groups.
+Configure these on the ingress controller. The default backend connection to the pod is HTTP, so TLS
+at the ingress does not provide encryption all the way to the application or for outbound connections.
+
+For nginx built with OpenSSL 3.5+, the [ingress TLS profile](https://github.com/EximeeBPMS/eximeebpms-k8s#tls-profile-for-the-ingress)
+provides a TLS 1.3 example offering `X25519MLKEM768` with classical fallback, plus certificate and
+negotiated-group checks. Verify the controller's actual TLS library and configuration in a test deployment;
+a controller-wide change can affect other applications. This is not a CNSA 2.0 compliance profile.
+See [Cryptography and Post-Quantum Readiness]({{< ref "/user-guide/cryptography-and-pqc-readiness.md" >}})
+for the separate JVM, certificate and outbound-connection considerations.
+
 ## Supply chain
 
 - Published images are scanned with [Trivy](https://github.com/aquasecurity/trivy) (the build fails on
