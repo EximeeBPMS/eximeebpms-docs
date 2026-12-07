@@ -374,6 +374,12 @@ Default value is <code>true</code>.
 </tr>
 
 <tr>
+<td><code>maxExecutionsPerProcessInstance</code> (Unreleased)</td>
+<td>Integer</td>
+<td>Optional upper bound of executions in one process instance. Before the engine creates a concurrent execution (for a non-interrupting boundary event, an event sub-process or a parallel gateway fork), it counts the executions already stored for that instance; at or above the limit the command fails with <code>ENGINE-03181</code>. A timer then fails and ends as an incident instead of growing the instance further. The limit is approximate: executions created earlier in the same command are not counted, so one command can exceed it, and the count includes every stored execution of the instance. Parallel multi-instance activities and ad-hoc sub-processes, including events and forks inside them, are not checked. Once an instance is at the limit, any command that would create a concurrent execution in it (completing a task before a fork, correlating a message, process instance modification) fails until the limit is raised or the instance is removed; cancelling and deleting still work. Default: not set, or zero or negative, means no limit.</td>
+</tr>
+
+<tr>
 <td><code>enableFetchProcessDefinitionDescription</code></td>
 <td>Boolean</td>
 <td>
