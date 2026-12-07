@@ -215,7 +215,7 @@ The extension's *counters* are driven by the process engine's history events, so
     <td>none — read the Business Events outbox table directly</td>
   </tr>
   <tr>
-    <td><code>eximeebpms.business.events.publish</code>, <code>.dispatch.batch.database</code>, <code>.dispatched</code>, <code>.dispatch.last.activity.age.seconds</code></td>
+    <td><code>eximeebpms.business.events.publish</code>, <code>.publish.request</code>, <code>.publish.request.events</code>, <code>.dispatch.batch.database</code>, <code>.dispatched</code>, <code>.dispatch.last.activity.age.seconds</code></td>
     <td>none — driven directly by the business-event dispatcher's own callback</td>
   </tr>
 </table>
@@ -439,7 +439,17 @@ The dispatcher reports every publish attempt and every batch, so these meters ke
   <tr>
     <td><code>eximeebpms.business.events.publish</code></td>
     <td>Timer</td>
-    <td>Time spent in the publisher per business event, tagged <code>result</code> (<code>success</code>, <code>failure</code>). A slow or unreachable receiver shows here: with the REST publisher, a timeout appears as a <code>failure</code> sample of about the request timeout.</td>
+    <td>Time spent in the publisher per business event, tagged <code>result</code> (<code>success</code>, <code>failure</code>). A slow or unreachable receiver shows here: with the REST publisher, a timeout appears as a <code>failure</code> sample of about the request timeout. With <a href="{{< ref "/user-guide/process-engine/business-events.md#several-events-per-publisher-call" >}}"><code>events-per-publish</code></a> above 1, each event of a call gets an equal share of the call's time, and the events the publisher did not attempt after a failure count as <code>failure</code>: one failure followed by 99 unsent events gives 100 <code>failure</code> samples.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.business.events.publish.request</code></td>
+    <td>Timer</td>
+    <td>Time spent in the publisher per call, tagged <code>result</code>: <code>success</code> when every event of the call was published, <code>failure</code> otherwise. One sample per call to the publisher, not per HTTP request the publisher makes. Since 1.4.5-ee.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.business.events.publish.request.events</code></td>
+    <td>Distribution summary</td>
+    <td>Business events handed to the publisher per call; always 1 with the default <code>events-per-publish</code>. Since 1.4.5-ee.</td>
   </tr>
   <tr>
     <td><code>eximeebpms.business.events.dispatch.batch.database</code></td>
