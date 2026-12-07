@@ -36,6 +36,20 @@ The first 100 distinct model names per worker, shared by the AI agent and the AI
 use `other` to limit metric cardinality. The audit retains the actual model name. Configure a fixed
 model or a named provider when possible. Prometheus values count usage; they do not calculate billing.
 
+The token types `cacheRead` and `cacheWrite` (metrics, and the audit's `CACHE_READ_` and
+`CACHE_WRITE_` columns) are the parts of the input a provider read from and wrote to its prompt
+cache; they are included in `input`, not added to it. A model call or turn whose provider did not
+report them leaves them empty. The agent instance's totals add only reported counts, so `0` there
+means no cache reads (writes) or none reported. With Anthropic,
+[prompt caching]({{< ref "/user-guide/ai-agent/providers.md#prompt-caching-anthropic" >}}) is on by
+default. When calls read nothing (`cacheRead` at `0`):
+
+- `cacheWrite` above `0` as well: the cache was written but not read again — calls further apart
+  than the cache lifetime, tools, system prompt (variables in it) or model that change between
+  calls, or calls sent at the same moment;
+- both at `0`: nothing was cached — a prefix below the model's minimum, `promptCache` set to
+  `none`, or a custom `endpoint` without `promptCache`.
+
 
 ## Turn replacement and cost reconciliation
 

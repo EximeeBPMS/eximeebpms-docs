@@ -114,6 +114,7 @@ Prefix `eximeebpms.connectors.aiagent.providers.<name>`:
 | `max-tokens` | Provider default | Anthropic defaults to `4096` |
 | `timeout` | `10m` | Whole model-call timeout |
 | `options` | Empty map | Provider-specific allowed native options |
+| `prompt-cache` | `5m` on Anthropic's API; off with `endpoint` or with `cache_control` in `options` | Anthropic prompt caching: `none`, `5m` or `1h`; not together with `cache_control` in `options`; ignored by OpenAI. From the first release after `1.2.0-ee` |
 
 Read [Providers]({{< ref "/user-guide/ai-agent/providers.md" >}}) for the option
 allow lists, inline-provider restrictions and secret boundaries. Unknown or
