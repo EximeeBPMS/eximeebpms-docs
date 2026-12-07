@@ -20,7 +20,7 @@ This applies to the REST API and the web applications, including their own API, 
 Logging is on by default, with a threshold of 1 MB. The first warning is written:
 
 * before the body is read, when the declared `Content-Length` reaches the threshold, so the entry is written even if handling the request exhausts the heap;
-* without a declared length (chunked transfer encoding), when the bytes read or skipped through the request stream reach the threshold; the application may already be processing the body by then.
+* without a declared length (chunked transfer encoding), when the bytes read or skipped through the request stream reach the threshold; the application may already be processing the body by then. A `GET`, `HEAD`, `OPTIONS` or `TRACE` request without a declared length is not counted, as the REST API and the web applications do not read its body; in a Spring Boot application this also applies to the application's own endpoints.
 
 A second warning follows when handling ends, with the response status (or the type of the exception that ended it), the duration and the number of bytes read. The status is the one when the request leaves the filter, or, for a request handled asynchronously, when the server reports it complete; the client can receive a different one when something sets it later, such as an error page or, after another asynchronous dispatch, the application:
 
