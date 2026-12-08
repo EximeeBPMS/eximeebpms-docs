@@ -230,7 +230,8 @@ A process instance in which an ad-hoc subprocess is active can be
 long as the ad-hoc subprocess keeps its place in the process. The migration moves the instance as it is: nothing is
 started, recreated or evaluated again.
 
-A migration plan must follow these rules, or creating it fails with a message that names the rule:
+A migration plan must follow these rules. Creating a plan that maps the ad-hoc subprocess against them fails with a
+message that names the rule:
 
 * The ad-hoc subprocess maps to an ad-hoc subprocess in the same mode (worker-driven, with `camunda:topic`, or not)
   and with the same output collection variable. Its id may change.
@@ -242,9 +243,12 @@ A migration plan must follow these rules, or creating it fails with a message th
   subprocess. You do not need to write this instruction: when a plan maps the ad-hoc subprocess, the engine adds it,
   also when the id changes.
 
-`mapEqualActivities()` maps the ad-hoc subprocess, its inner instances, its event subprocesses and the elements inside
-when their ids are unchanged. If the ad-hoc subprocess has a new id, map it explicitly, together with the elements
-inside it:
+`mapEqualActivities()` can map the ad-hoc subprocess, its inner instances, its event subprocesses and the elements
+inside when their ids match, their scopes correspond and the mappings pass validation. The generated plan contains no
+mapping across the ad-hoc subprocess boundary. If the mode or output collection variable changes, the plan silently
+leaves the ad-hoc subprocess unmapped. A process instance fails to migrate if it needs the omitted mapping, for example
+if that ad-hoc subprocess is active. An explicit mapping that violates a rule fails plan creation with a message naming
+the rule. If the ad-hoc subprocess has a new id, map it explicitly, together with the elements inside it:
 
 ```java
 MigrationPlan plan = runtimeService
@@ -277,7 +281,9 @@ What changes:
 * `adHocSubProcessElements` describes the target's activatable elements, so a worker sees new tools from its next
   decision. This update is not a change of process data: it calls no variable listener and triggers no conditional
   event;
-* a decision task fetched after the migration carries the target's extension properties.
+* a decision task fetched after the migration carries the target's extension properties;
+* if the target changes `camunda:topic`, an open decision task keeps the topic it was created with, so workers of the
+  old topic still fetch it; the next decision task has the target's topic.
 
 Turns written to history before the migration keep the source process definition.
 

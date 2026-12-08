@@ -852,7 +852,7 @@ migrated if they are instances of the following element types:
   * Embedded Sub Process
   * Event Sub Process
   * Transaction Sub Process
-  * Ad-hoc Sub Process, with its inner instances
+  * Ad-hoc Sub Process, with its inner instances (Enterprise Edition)
   * Call Activity
 * Gateways
   * Parallel Gateway
