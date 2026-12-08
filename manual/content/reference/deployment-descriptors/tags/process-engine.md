@@ -374,6 +374,12 @@ Default value is <code>true</code>.
 </tr>
 
 <tr>
+<td><code>maxExecutionsPerProcessInstance</code> (Unreleased)</td>
+<td>Integer</td>
+<td>Optional upper bound of executions in one process instance. Before the engine creates a concurrent execution (for a non-interrupting boundary event, an event sub-process or a parallel gateway fork), it counts the executions of that instance, taking into account the executions the current command has already created and removed; at or above the limit the command fails with <code>ENGINE-03181</code>. A timer then fails and ends as an incident instead of growing the instance further. The limit is approximate: the check runs before each creation and one creation can add two executions, so an instance can end one execution above the limit; the check takes no lock of its own, so commands that run at the same time in different scopes of one instance (for example forks in different sub-processes, or in different inner instances of a multi-instance activity) can each pass it and together exceed the limit by more than one execution, the excess growing with the number of such commands running at once, while commands that change the same scope usually fail on optimistic locking instead; and the count includes every execution of the instance, not only the concurrent ones. The check applies to creating a concurrent execution. The inner instances of a parallel multi-instance activity and of an ad-hoc sub-process are created directly and are not checked, but a fork or a non-interrupting event inside them is. Once an instance is at or above the limit, any command that would create a concurrent execution in it (completing a task before a fork, correlating a message, process instance modification) fails. To recover, raise the limit, or bring the number of executions below it by cancelling unneeded activity instances in a separate command (for example with process instance modification), or remove the process instance. Default: not set, or zero or negative, means no limit.</td>
+</tr>
+
+<tr>
 <td><code>enableFetchProcessDefinitionDescription</code></td>
 <td>Boolean</td>
 <td>
