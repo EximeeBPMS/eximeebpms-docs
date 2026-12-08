@@ -87,7 +87,9 @@ the separating `___`. Individual server tools with invalid names or unusable
 schemas are skipped with a warning. If a nonempty server list yields no usable
 tools, or a discovered name collides with another tool, discovery raises an
 incident. The gateway is not offered as an extra tool
-alongside the discovered tools.
+alongside the discovered tools. A process instance migration keeps the
+discovered tools; one that adds or removes an MCP client element raises an
+incident, see [AI agent]({{< ref "/user-guide/ai-agent/ai-agent.md#process-instance-migration" >}}).
 
 `tools.included` limits discovery/calls to named tools; `tools.excluded` wins
 over inclusion. Each accepts a list or comma-separated names; blank means no
