@@ -1019,7 +1019,7 @@ eximeebpms:
 
 ## Large Requests
 
-The REST API and the web applications log every request whose body reaches 1 MB and can reject requests declaring a larger body than a maximum size, configured with `eximeebpms.bpm.large-request.log-enabled`, `.log-threshold` and `.max-size`. See [Large Requests]({{< ref "/user-guide/large-requests.md" >}}).
+The REST API and the web applications log every request whose body reaches 1 MB and can reject requests declaring a larger body than a maximum size, configured with `eximeebpms.bpm.large-request.log-enabled`, `.log-threshold` and `.max-size`. The filter covers every endpoint of the application, including its own controllers, and `max-size` rejects their requests too. See [Large Requests]({{< ref "/user-guide/large-requests.md" >}}).
 
 ## Session Cookie
 

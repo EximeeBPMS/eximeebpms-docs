@@ -37,7 +37,7 @@ Optionally, a request declaring a larger body than the maximum size is rejected 
 
 The maximum applies to requests with a `Content-Length` only; requests without one (chunked) are not limited. On Tomcat, the server discards at most `maxSwallowSize` (2 MB by default) of a body nobody reads and then closes the connection, so a client that is still sending may see the connection reset instead of the `413` response.
 
-The `413` response skips the filters after this one, so it carries none of the headers they add, such as CORS headers: a browser calling the REST API from another origin may report a CORS error instead of the `413`.
+The `413` response skips the filters after this one, so it carries none of the headers they add, such as CORS headers: a browser calling the REST API from another origin may report a CORS error instead of the `413`. It also carries none of the [HTTP security headers]({{< ref "/webapps/shared-options/header-security.md" >}}); the `413` response is plain text.
 
 # Configuration
 
@@ -78,7 +78,7 @@ eximeebpms.bpm:
     max-size: 20MB
 ```
 
-The application has one filter for the REST API and the web applications.
+The application has one filter for the REST API and the web applications, registered on every path (`/*`). It therefore also covers the application's own endpoints, such as its controllers and Spring Boot Actuator: their large requests are logged, and `max-size` rejects their requests too, so set it above the largest body any endpoint of the application accepts.
 
 ## Tomcat and WildFly
 
