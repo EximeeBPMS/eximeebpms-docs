@@ -976,7 +976,7 @@ When setting to <code>/</code>, the legacy behavior of EximeeBPMS Spring Boot St
 <tr>
   <td rowspan="2"><code>eximeebpms.bpm.task-description</code></td>
   <td><code>.overflow</code></td>
-  <td>What happens when a task description evaluated from the <code>documentation</code> of the model does not fit the database column (4000, on Oracle 2000, in the unit of the database): <code>truncate</code> stores a shortened description ending with the truncation marker and logs a warning, <code>fail</code> refuses it. A description set through the API is always refused. See <a href="{{< ref "/reference/bpmn20/tasks/user-task.md#description" >}}">User Task</a>.</td>
+  <td>What happens when a task description evaluated from the <code>documentation</code> of the model does not fit the database column (4000, on Oracle 2000, in the unit of the database): <code>truncate</code> stores a shortened description ending with the truncation marker and logs a warning, <code>fail</code> refuses it. The API rejects descriptions that exceed the database column limit. See <a href="{{< ref "/reference/bpmn20/tasks/user-task.md#description" >}}">User Task</a>.</td>
   <td><code>truncate</code></td>
 </tr>
 <tr>

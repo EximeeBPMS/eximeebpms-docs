@@ -914,7 +914,7 @@ Sets the allowed class names of types that are analyzed before JSON and XML dese
 <td><a name="taskDescriptionOverflow"></a><code>taskDescriptionOverflow</code></td>
 <td>String</td>
 <td>
-  What happens when a task description evaluated from the <code>documentation</code> of the model does not fit the description column of the database (4000, on Oracle 2000, in the unit of the database). <code>truncate</code> stores the beginning of the text, ends it with the <a href="#taskDescriptionTruncationMarker">truncation marker</a> and logs the warning <code>ENGINE-03188</code>. <code>fail</code> refuses the description. A description set through the API is always refused. Default value: <code>truncate</code>. Any other value stops the engine at start.
+  What happens when a task description evaluated from the <code>documentation</code> of the model does not fit the description column of the database (4000, on Oracle 2000, in the unit of the database). <code>truncate</code> stores the beginning of the text, ends it with the <a href="#taskDescriptionTruncationMarker">truncation marker</a> and logs the warning <code>ENGINE-03188</code>. <code>fail</code> refuses the description. The API rejects descriptions that exceed the database column limit. Default value: <code>truncate</code>. Any other value stops the engine at start.
 </td>
 </tr>
 
