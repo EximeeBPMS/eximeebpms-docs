@@ -1,6 +1,7 @@
 ---
 
 title: 'Security Instructions'
+description: "An overview of securing an installation: deployment options, authentication for the REST API, the web applications and LDAP, and authorization."
 weight: 210
 
 menu:
@@ -225,8 +226,8 @@ standard.
 Since version 7.11, a [built-in password policy]({{< ref "/user-guide/process-engine/password-policy.md#built-in-password-policy" >}}) 
 can be enabled that requires passwords to follow specific rules. However, you can achieve a much higher 
 level of security by implementing a more sophisticated custom password policy (e.g., with the help of 
-[Password Topology Blacklisting] (https://blog.korelogic.com/blog/2014/04/04/pathwell_topologies), 
-also see the [OWASP guide] (https://github.com/OWASP/CheatSheetSeries/blob/7d94e9a29174b8fd76235ca60f47245d1f34df1e/cheatsheets/Authentication_Cheat_Sheet.md#password-complexity) 
+[Password Topology Blacklisting](https://blog.korelogic.com/blog/2014/04/04/pathwell_topologies),
+also see the [OWASP guide](https://github.com/OWASP/CheatSheetSeries/blob/7d94e9a29174b8fd76235ca60f47245d1f34df1e/cheatsheets/Authentication_Cheat_Sheet.md#password-complexity)
 on password complexity).
 
 You can find more information on how to enable the base password policy and how to implement a custom password policy in our [User Guide]({{< ref "/user-guide/process-engine/password-policy.md" >}}).
@@ -243,6 +244,45 @@ If you don't want to display form previews and execute the embedded scripts in C
 
 Consider disabling execution of expressions in queries. See also: [Custom Code & Security
 ]({{< ref "/user-guide/process-engine/securing-custom-code.md" >}})
+
+#### Limit the beans an expression can reach
+
+A saved filter stores its query, expressions included, and the engine evaluates them
+**server-side every time anyone runs that filter** — not only when its author saves it. The
+same applies to any query expression. Expressions resolve beans, so whoever may create or
+edit a filter can reach whatever the expression language exposes.
+
+By default that is **every bean in the Spring application context, by name**. Restrict it
+with the `beans` property on `SpringProcessEngineConfiguration`, which replaces that access
+with an explicit list:
+
+```xml
+<property name="beans">
+  <map>
+    <entry key="printer" value-ref="printer" />
+  </map>
+</property>
+```
+
+An empty map exposes no beans at all. See [Spring Bean Resolving]({{< ref
+"/user-guide/spring-framework-integration/expressions.md" >}}) for the full configuration.
+
+Two things worth knowing before you set it:
+
+- It is **engine-wide**. The same list governs delegates, listeners, conditions and query
+  expressions alike, so a bean a service task legitimately needs must be listed — and is
+  then reachable from filter expressions too. To separate the two, set
+  `enableBeansInQueryExpressions` to `false`: query expressions then keep the built-in
+  functions and variables and resolve no beans at all, while process expressions are
+  unaffected. See [Custom Code & Security]({{< ref
+  "/user-guide/process-engine/securing-custom-code.md" >}}).
+- Setting it on an existing installation is a **breaking change**: any expression naming a
+  bean outside the list stops working, with `Unknown property used in expression`.
+
+This complements [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}})
+rather than duplicating it. Script Guard blocks dangerous *language constructs*; a
+legitimately registered application bean is not one, so only an explicit bean list keeps it
+out of reach.
 
 ### Native queries
 
@@ -371,6 +411,13 @@ It is strongly recommended to consider applying the following configurations.
 ### Enabling SSL / HTTPS
 
 Configure SSL / HTTPS when deploying the EximeeBPMS REST APIs or web applications. This can be achieved by configuring HTTPS either on the web server itself or through a reverse proxy. Consider disable HTTP and configure HTTPS only for your web applications. Please consult the manual of your web server or reverse proxy for details.
+
+### TLS and post-quantum readiness
+
+TLS 1.3 alone does not imply post-quantum protection, and enabling hybrid key exchange on an ingress
+protects only the connections it terminates. See [Cryptography and Post-Quantum Readiness]({{< ref "/user-guide/cryptography-and-pqc-readiness.md" >}})
+for the responsibilities, the connections to check, runtime observations and how to verify the negotiated
+key-exchange group.
 
 ### Session timeout
 

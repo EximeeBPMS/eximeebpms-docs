@@ -1,6 +1,7 @@
 ---
 
 title: "EximeeBPMS 1.4.x Enterprise Edition Release Notes"
+description: "Enterprise engine 1.4.4-ee: Cockpit, Script Guard for JUEL on every engine, UTC dates for new databases, business-event and job fixes, monitoring memory fix and security updates."
 weight: 1
 
 menu:
@@ -12,6 +13,582 @@ menu:
 ---
 
 **Edition:** Enterprise &nbsp;|&nbsp; **Baseline:** [EximeeBPMS 1.4.0 CE]({{< ref "/release-notes/release-notes-1.4.0.md" >}})
+
+---
+
+## Unreleased
+
+- **Breaking.** An authorization on a process definition, decision definition or decision requirements definition grants access only through the definition **key** or `*`. A definition id (or, on a process definition, a job definition id) as the resource id no longer grants access; the default check mode used to match it when listing, but no single check did. The engine start logs `ENGINE-03180` for such authorizations when authorization is enabled. Grant the key or delete the authorization; the query that finds them is in [Authorization Service]({{< ref "/user-guide/process-engine/authorization-service.md#definition-key-only" >}}).
+- **Breaking.** The default authorization check compares a resource id only with the column of its own resource type, as `authorizationCheckRevokes=always` did: a process instance authorization whose resource id is a process definition key no longer grants every instance of that definition, and a process definition authorization with an instance id no longer grants that instance. See [Authorization Service]({{< ref "/user-guide/process-engine/authorization-service.md#definition-key-only" >}}).
+- Process-definition queries return descriptions without retaining full BPMN models in the deployment cache. The description text is kept in a bounded cache, limited by `processDefinitionDescriptionCacheCapacity` and `processDefinitionDescriptionCacheMaxCharacters`; large result lists may still allocate resource bytes until the command completes.
+- The business-event dispatcher can hand several events to the publisher in one call: `events-per-publish`, default `1`. The `kafka` publisher sends them without waiting for each acknowledgement, its `request.timeout.ms` and `delivery.timeout.ms` defaults are aligned with `kafka.send-timeout-ms`, and its default `linger.ms` is now `0` (before: `5`), which speeds up single-event publishing. New meters `eximeebpms.business.events.publish.request` and `.publish.request.events`. See [Several Events per Publisher Call]({{< ref "/user-guide/process-engine/business-events.md#several-events-per-publisher-call" >}}).
+- Optional `bpmnModelInstanceCacheCapacity` sizes BPMN models independently. Unset inherits `cacheCapacity`; explicit values must be positive. See [Deployment Cache]({{< ref "/user-guide/process-engine/deployment-cache.md" >}}) for configuration and tradeoffs.
+- The demonstration keystore bundled with Run (`configuration/keystore/keystore.p12`) now uses alias and passwords `eximeebpms` instead of `camunda`, and holds a new self-signed RSA 3072 certificate for `localhost` and `127.0.0.1`. If you kept a `production.yml` that points at the bundled keystore with `camunda`, change the three values to `eximeebpms`; a configuration with its own keystore is unaffected. The demonstration key is public: do not use it in production. See [HTTPS]({{< ref "/user-guide/eximeebpms-bpm-run.md#https" >}}).
+- Runtime process-instance responses include `startTime`, and lists can sort by it.
+  Unless the instance id is already a sort key, the engine adds it as the last
+  one, so pages stay stable.
+  The 1.4.5-ee migration [fills it from history]({{< ref "/installation/database-schema-migration.md" >}}#runtime-process-instance-start-time)
+  for existing instances when history is available.
+- Run serves `/actuator/prometheus` without a login when `eximeebpms.bpm.run.auth.enabled` is `false` (the default; `production.yml` sets `true`), including with `--webapps` only, where the endpoint is enabled. 1.4.3-ee and 1.4.4-ee always required a login. With `true`, which also requires HTTP Basic authentication for the REST API, metrics still require a login and group `metricsreader` or engine administrator privileges. Web application login requirements are unchanged. Other Actuator endpoints except `health` still require an engine administrator. See [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#http-export-and-authentication" >}}).
+
+## 1.4.4-ee {#144-ee}
+
+**Release date:** 23.11.2026
+
+Engine changes since **1.4.3-ee**. The container images for this release ship the Java runtime
+OpenJDK 25.0.5.1, which fixes [CVE-2026-114938](/security/notices/#notice-exbpms-21);
+see that notice for the affected images.
+
+### Highlights {#144-highlights}
+
+- **Cockpit** bundled in Run, Tomcat, WildFly and Spring Boot at `/eximeebpms/cockpit/`, sharing the existing API, sessions and permissions.
+- **Script Guard checks JUEL on every engine.** Run, Spring Boot, Spring XML, CDI and Quarkus now block matching JUEL expressions in `ENFORCE`, as Tomcat already did. Switch to `AUDIT` first to find them.
+- **New databases store dates in UTC.** Existing databases keep the JVM time zone until migrated; UTC becomes mandatory in the next version.
+- **Business events no longer loop.** The dispatcher marks published records processed on Spring Boot, Run and JTA-managed engines with JDBC batching.
+- **Failing jobs reach their incident** even when the connection pool is exhausted.
+- **Monitoring snapshots** count gauges in the database instead of loading every running instance into memory.
+- **Security:** fast-xml-parser 5.12.0 in the web applications, and the Java runtime of the container images patched for CVE-2026-114938.
+
+### Cockpit {#144-cockpit}
+
+Enterprise bundles the new Cockpit at `/eximeebpms/cockpit/` in Run, Tomcat, WildFly and
+Spring Boot. It shares the existing API, sessions and permissions, and keeps existing
+addresses and redirects. An optional `eximeebpms.bpm.webapp.cockpit.config-file` configures
+the engine, the API path and the login methods; active OAuth2 integration supplies SSO.
+SSO returns to Cockpit after authentication, keeping the selected provider.
+
+The Cockpit UI moves to 0.13.0, the first release whose archive carries the frontend's
+third-party license notices, shipped as `cockpit-ui/3rdpartylicenses.txt`.
+
+Startup failures in Run and embedded Spring Boot applications keep their cause, including
+occupied ports and invalid servlet configuration. The engine no longer shades an unrelocated
+Commons Logging copy that could hide these reports. Applications that relied solely on that copy
+must declare Commons Logging explicitly.
+
+→ [New Cockpit]({{< ref "/webapps/cockpit/new-cockpit.md" >}})
+
+### Script Guard {#144-script-guard}
+
+- For JUEL, on any engine, Script Guard matches the rules for constructs JUEL cannot name,
+  such as `load(`, `HttpClient` or `metaClass`, only in string literals. Bean and method names
+  such as `${orderService.load(execution)}` pass, while `getClass().forName('groovy.lang.GroovyShell')`
+  is still caught. `ScriptSecurityRuleSet` has `validate(source, origin, language)` for this;
+  JUEL uses language `juel`.
+- On Run, Spring Boot, Spring XML, CDI and Quarkus, a JUEL expression that matches now fails
+  with `ScriptSecurityException` in `ENFORCE`, the default. Set `AUDIT` first to find such
+  expressions (on Run and Spring Boot with `PUT /script-security/config`). Engines without the
+  database violation store report them in the log and to `ScriptViolationListener`s.
+- The rules are read from `script-security-rules.txt`, shipped in the
+  `eximeebpms-commons-script-guard-rules` jar: one rule per line (code, reason, regular
+  expression) in the sections `[source]`, `[deny]` and `[host-class-lookup]`. The rules, their
+  order and what they report are unchanged. A missing or malformed file fails initialization
+  instead of evaluating scripts against an incomplete rule set.
+- The reference cases of the rule set ship as `script-security-cases.json`, for external
+  validators to test against.
+
+→ [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}})
+
+### Dates and time zones {#144-utc}
+
+**New databases store dates in UTC; existing ones keep the JVM time zone until migrated**
+(guide "Database Time Zone"; warning `ENGINE-03120` until then). This fixes duplicate external
+task locks and early timers at the clock change. **UTC becomes mandatory in the next version.**
+MySQL and MariaDB need the `1.4.3_to_1.4.4_2` patch. `databaseUtcDatesEnabled` only overrides
+the automatic choice; `false` on a new database, which its creation marked UTC, stops the start
+(`ENGINE-03123`).
+
+→ [Database Time Zone: Migrating Dates to UTC]({{< ref "/update/database-time-zone.md" >}})
+→ [Time zones]({{< ref "/user-guide/process-engine/time-zones.md" >}})
+
+### Business events and jobs {#144-events-jobs}
+
+- The dispatcher marks published records processed on Spring Boot, Run and JTA-managed engines
+  with JDBC batching on (the default). The mark was discarded, so the same records were published
+  again in an endless loop. Engines committing their own transactions, such as Tomcat, were not affected.
+- A failing job reaches its incident even when the database connection pool is exhausted. Both
+  `job:fail` (now with `jobRetries` `0`) and a failed repeating timer's next occurrence are written
+  in the failure transaction.
+
+→ [Business Events]({{< ref "/user-guide/process-engine/business-events.md" >}})
+
+### Monitoring {#144-monitoring}
+
+- Monitoring snapshots no longer load every running process instance, task, external task,
+  incident and failed job into memory on each refresh. The gauges are counted in the database.
+  On earlier releases, `eximeebpms.monitoring.snapshot.enabled=false` avoids the problem.
+- Process-instance gauges (`eximeebpms.process.instances.running.total` and
+  `…running.suspended.total`) carry `tenant.id` for instances of a tenant. Process-instance and
+  failed-job series are now one per definition and tenant.
+
+→ [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md" >}})
+
+### Ad-hoc subprocesses {#144-adhoc}
+
+- The BPMN model API writes an ad-hoc subprocess's `adHoc` extension element as `eximeebpms:adHoc`,
+  because Camunda Modeler drops `camunda:adHoc`. `camunda:adHoc` is still read and edited in place.
+- A deployment with both `camunda:adHoc` and `eximeebpms:adHoc` on one ad-hoc subprocess now fails,
+  instead of silently ignoring the `eximeebpms:` one. Remove one of them before deploying.
+- `eximeebpms:adHoc` is in the namespace `http://eximeebpms.org/schema/1.0/bpmn`. `topic` and
+  `taskPriority` stay `camunda:` attributes.
+- A child element the model API adds to an element read in the EximeeBPMS or Activiti namespace is
+  written in that namespace, not in `camunda:`. Before, the engine read only the `camunda:` children
+  of such a mixed element.
+- `ModelInstance#getModelElementsByType` returns the elements of every equivalent namespace
+  (`camunda:`, `activiti:`, `eximeebpms:`) in a document that mixes them, not only those of the first
+  namespace that has any.
+- New attributes of extension elements written in an equivalent namespace are written unqualified,
+  as the engine reads them. Before, they came out as `camunda:key` or `camunda:name` and were rejected
+  or ignored.
+- A file that binds the prefix `eximeebpms` to the Camunda namespace, as the fluent builder wrote it up
+  to 1.4.1-ee, gets a generated prefix for the new element instead of rebinding `eximeebpms`.
+
+→ [Ad-hoc subprocess reference]({{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md" >}})
+→ [Editing an Agent in BPMN XML]({{< ref "/user-guide/ai-agent/ad-hoc-in-xml.md" >}})
+→ [EximeeBPMS Plugin for Camunda Modeler]({{< ref "/user-guide/ai-agent/modeler-plugin.md" >}})
+
+### Security {#144-security}
+
+- **Web applications:** fast-xml-parser 5.12.0, fixing GHSA-474x-hrwr-fgx4. The web applications
+  only use its `XMLValidator`, not the affected parser option, so they were not exposed. The unused
+  `karma-webpack` test dependency, which carried a vulnerable minimatch, is removed.
+- **Container images:** the Java runtime is patched for CVE-2026-114938, see
+  [Security Notice EXBPMS-21](/security/notices/#notice-exbpms-21).
+
+### Database and upgrade {#144-upgrade}
+
+- New index `ACT_IDX_TASK_PARENT_TASK_ID` on `ACT_RU_TASK(PARENT_TASK_ID_)` on PostgreSQL, Oracle,
+  MySQL, MariaDB, DB2 and H2. Completing or deleting any task looked up its subtasks by this column,
+  so each of them scanned the whole task table. Existing databases need the 1.4.3-to-1.4.4 patch
+  script or the Liquibase changelog; on SQL Server the index already exists.
+- Run's `start.sh` and `shutdown.sh` accept the process in `run.pid` only if it is the Run jar and,
+  when `run.pid.start` records one, its start time matches. A foreign process reusing the PID is no
+  longer stopped and no longer blocks a start.
+
+→ [Database Schema]({{< ref "/user-guide/process-engine/database/database-schema.md" >}})
+
+---
+
+<span id="unreleased"></span>
+
+## 1.4.3-ee {#143-ee}
+
+**Release date:** 06.11.2026
+
+Engine changes since **1.4.2-ee**. The companion **Enterprise Connectors 1.0.0-ee**
+release supplies the worker bundle described below; it has an independent version
+line and is deployed separately from the engine.
+
+<span id="unreleased-highlights"></span>
+
+### Highlights {#143-highlights}
+
+- Ad-hoc subprocess execution, manual activation and worker-driven decisions,
+  with turn history, model usage and native BPMN tools.
+- A separately released connectors bundle: AI agent, single-shot AI Task,
+  REST and MCP workers, with optional JDBC memory/audit.
+- External task client recovery, queued-lock renewal, bounded requests,
+  worker-aware unlock and connection-pool sizing.
+- Co-released engine and worker monitoring, including business-event and ad-hoc meters.
+- Task-query correctness, Spring Boot startup fixes and security updates.
+
+### Ad-hoc subprocesses and AI tools
+
+The engine executes parallel ad-hoc subprocesses, activates their configured
+starting elements and collects each completed inner flow's output. A case worker
+can activate elements through `RuntimeService#createAdHocSubProcessActivation`
+or the REST activation endpoint. Event subprocesses, compensation and cancellation
+follow the ad-hoc lifecycle; unsupported combinations fail deployment instead of
+being silently ignored.
+
+With a topic on the ad-hoc subprocess, an external worker decides each turn.
+`AdHocSubProcessResult` can activate tools, cancel running flows or complete the
+subprocess. Tool metadata comes from the BPMN model and `fromAi` annotations.
+The engine stores the output collection and ordinary map/collection outputs as
+JSON, including without Spin. Client immutable collections are serialized with
+concrete collection types the engine can deserialize.
+
+At history levels `audit` and `full`, ended turns record activations, cancellations
+and reported model usage. Content recording is separately configurable and defaults
+to metadata. The engine also provides turn-history queries, aggregated model usage
+and ad-hoc business events. The ad-hoc metrics `ad-hoc-turn-decisions`,
+`ad-hoc-turn-tasks-replaced` and `ad-hoc-activations` are recorded in the database only.
+
+Cancelling an inner flow through process instance modification schedules another
+worker turn, without inventing a tool result or evaluating a modelled completion
+condition. Cancelled activities skip their output mappings, so a missing variable
+from an unfinished tool no longer fails cancellation.
+
+→ [Ad-hoc subprocess reference]({{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md" >}})
+→ [Manual activation walkthrough]({{< ref "/user-guide/process-engine/ad-hoc-subprocess.md" >}})
+→ [AI Agent and Connectors]({{< ref "/user-guide/ai-agent/_index.md" >}})
+
+### Enterprise Connectors 1.0.0-ee — separate release {#connectors-100-ee}
+
+Enterprise Connectors **1.0.0-ee**, consuming engine **1.4.3-ee**, supplies:
+
+- AI orchestration with OpenAI and Anthropic providers, conversation memory,
+  per-turn model usage, events and cancellation handling.
+- REST calls with authentication, request/response mapping, retries and destination controls.
+- MCP Client and MCP Remote Client, with configured stdio, streamable HTTP or legacy
+  SSE transports as supported by each connector, and gateway tool discovery for agents.
+- A single-shot AI Task, without tools or persistent conversation.
+- Optional JDBC memory/audit, retention and erasure, plus isolated Flyway migration
+  tooling, SQL archives and explicit manual schema registration.
+- Element templates, a Spring Boot starter and an executable bundle. The bundle
+  image uses Alpine/OpenJDK 25, `tini` and numeric UID/GID 1000; custom STDIO server
+  runtimes must be installed explicitly.
+
+The worker checks turn ownership before each model request. A replaced or
+unlocked attempt stops without publishing conversation changes, and usage returned
+after replacement can be reported idempotently to engine history. Task outcomes
+now distinguish `not_found`, `lock_lost` and `unknown`; model metrics and worker
+audit remain the broader record of attempted calls. Unknown token counts remain
+unknown. See [Observability and Model Usage]({{< ref "/user-guide/ai-agent/observability.md" >}}).
+
+Provider SDKs are OpenAI **4.100.0** and Anthropic **3.5.0**. Anthropic uses Messages
+API `2026-10-21`, which rejects `temperature` and `topP`. The JDBC migration
+runtime uses privately relocated Flyway **13.12.0**; it does not replace the
+embedding application's migration runtime.
+
+The [Connectors catalog]({{< ref "/user-guide/ai-agent/connectors/_index.md" >}})
+groups task configuration. The [support-agent example]({{< ref "/user-guide/ai-agent/example-support-agent.md" >}})
+combines REST, remote MCP and an actual human approval task.
+
+### External task client
+
+#### Queued tasks retain their locks
+
+With `maxFetchedTasksMultiplier` above 1, fetched tasks can wait in a thread pool
+longer than their original lock. The client now renews queued locks and checks them
+again before execution. If no handler finishes within the lock duration, it unlocks
+queued tasks for other workers instead of renewing them indefinitely.
+
+Unlocking can now identify the worker: `ExternalTaskService.unlock(id, workerId)`
+and the optional `workerId` in `POST /external-task/{id}/unlock` reject another
+worker's lock with HTTP 400. The Java client sends its worker id, so its `unlock`
+also fails for an unlocked task or one another worker holds.
+
+#### Connection limits and request timeouts
+
+The default connection pool accounts for fetch-and-lock loops, handler threads and
+queued-lock renewal threads, with a minimum of five connections. This prevents
+long polls from consuming connections needed to finish tasks or extend locks.
+**A larger pool also increases concurrent requests to the engine.** For example,
+50 handler threads with the default multiplier use up to 51 connections. Set
+`maxConnectionsPerRoute(5)` or `eximeebpms.bpm.client.max-connections-per-route=5`
+to retain the earlier fixed limit. A custom connection manager keeps its own sizing.
+
+Handler requests retain their three-minute response timeout; internal fetches,
+renewals and unlocks use 60 seconds, with a long poll's `asyncResponseTimeout`
+added for fetch-and-lock. Connections time out after 10 seconds. The builder's
+`responseTimeout` and `eximeebpms.bpm.client.response-timeout` set a common limit
+(`0` disables it); explicitly customized request timeouts still apply.
+
+#### Acquisition recovery, shutdown and diagnostics
+
+A failed acquisition loop now makes `isActive()` false. `stop()` cleans up failed
+loops and `start()` can restart them; a critical JVM error other than
+`StackOverflowError` requires a new client. Calling `start()` from an acquisition
+thread is rejected. Stopping cancels a long poll immediately. Tasks the engine
+locks for that cancelled request become available when their locks expire.
+
+Every failed fetch pauses for 500 ms, doubling up to 60 seconds, including when
+ordinary backoff is disabled. An outage is logged once and recovery is reported,
+instead of an error stack trace on every attempt. Non-JSON HTTP 401/403 responses
+retain their status as `UnknownHttpErrorException`.
+
+Update log-based alerts: `TASK/CLIENT-03001` is replaced by `03018`/`03020` for
+unreachable-engine episodes and `03022`/`03023` for other errors. Duplicate codes
+are separated: already subscribed topic → `01006`, failing stats listener →
+`03037`, discovered data format → `01036`.
+
+→ [External Task Client]({{< ref "/user-guide/ext-client/_index.md" >}})
+→ [Client Spring Boot configuration]({{< ref "/user-guide/ext-client/spring-boot-starter.md" >}})
+
+### Other engine changes and fixes
+
+- New REST operations for the signed-in user: `GET /authentication/me` returns
+  the profile, groups, tenants and authorized web applications, and
+  `GET /authentication/me/permissions` the effective permissions per resource
+  type and resource id. In Java they are `IdentityService#getCurrentUser()` and
+  `AuthorizationService#getCurrentUserPermissions(Resource...)`.
+- REST task queries and filter queries apply each `orQueries` element as its own
+  bracket, joining brackets with AND. Since 1.2.x all elements were merged into
+  one OR. Clients splitting alternatives across several elements must put those
+  alternatives in one element. Candidate/involved-user criteria in separate
+  brackets also match separate identity links correctly.
+- The job executor becomes active before acquiring jobs. Jobs acquired during
+  startup are no longer unlocked for the next cycle; exclusive jobs stay in their
+  process hierarchy's batch.
+- Applications disabling the engine or excluding its auto-configuration no longer
+  fail because script security requires a `ProcessEngine` bean.
+- `eximeebpms.bpm.id-generator=simple` again uses the engine's database ID generator
+  without requiring an `IdGenerator` bean.
+- The starter brings JDBC auto-configuration support for applications with their
+  own JDBC driver/pool that do not depend on `spring-boot-starter-jdbc`.
+- Cockpit, Tasklist, Admin and Welcome show the actual release version in their
+  footer. Webapp asset cache-busting also changes with the release.
+
+### Co-released engine and worker monitoring
+
+Prometheus export requires role `metricsreader` (no hyphen, so the default
+group id pattern accepts it). In Run, engine administrators may read metrics
+without it, and the metrics path accepts HTTP Basic and, on the main server
+(a separate management server accepts HTTP Basic only), an existing
+Cockpit/Admin/Tasklist login, also when REST API authentication is disabled or
+Run starts with only `--webapps`. With `--oauth2`, token groups `metricsreader`
+or an administrator group grant access. Outside Run, engine administrators need
+the role too; in Spring Security it is the authority `ROLE_metricsreader`.
+
+Run's shipped configuration no longer exposes every Actuator endpoint, only
+`health` and `prometheus` (Security Notice EXBPMS-19). If you copied the former
+`management.endpoints.web.exposure.include: prometheus,*` into your own
+configuration, change it. Any other endpoint an
+installation exposes requires an engine administrator. The shipped files now
+switch the Prometheus endpoint with `management.endpoint.prometheus.access` (`none` in
+`default.yml`, `read-only` in `production.yml`) instead of the deprecated
+`management.endpoint.prometheus.enabled`. Spring Boot refuses to start when both
+keys are set for the endpoint, so remove `enabled` from any configuration you
+carry over.
+
+Run started with only `--rest` can now expose Actuator metrics as well. Run also
+validates the selected YAML before
+server startup and reports syntax/duplicate-key locations without printing
+configuration values or opening a browser on validation failure.
+
+Spring applications can switch off all automatic engine and worker
+measurements with the new `eximeebpms.monitoring.enabled`, which also disables
+local event counters. The monitor's `eximeebpms.monitoring.snapshot.enabled` and
+`.snapshot.updateRate` keep controlling only the periodic state refreshes. Run defaults to disabled in
+`default.yml` and enabled in `production.yml`. Prometheus registry/HTTP settings
+remain separate. Run launchers recover stale PID files, verify process identity
+before signalling it, and defer opening a browser until startup is accepted.
+
+Monitoring moves into the engine reactor, with separate common, engine, worker,
+Spring Boot, Prometheus and servlet artifacts beneath one `monitoring/` module.
+Replace the old `org.eximeebpms.bpm.extension.monitor:eximeebpms-enterprise-bpm-spring-boot-monitor`
+dependency with the `org.eximeebpms.bpm.monitor` artifacts at version `1.4.3-ee`;
+do not put both implementations on the classpath. Use matching 1.4.3-ee engine,
+client and monitoring artifacts.
+The migration also brings ad-hoc subprocess turn and model usage meters, fixes
+explicit `@EnableMonitoring` registration, and adds reusable execution,
+lock-renewal, queue, executor, HTTP-pool and manual-extension measurements for
+workers. The external task and incident gauges now report each activity, topic
+and incident type, including `tenant.id`, as its own series instead of merging
+them; review dashboards and alerts built on those gauges.
+
+Tomcat and WildFly include opt-in `/metrics` export. Run keeps its Actuator path,
+but scraping now requires an existing authenticated principal mapped to
+`metricsreader`. Configure the scraper's role through the installation's existing
+identity provider. Measurement and HTTP exposure remain separate controls.
+
+The Script Guard gauge retains Micrometer ID `eximeebpms.script.violations.total`
+and exports as `eximeebpms_script_violations_current` to prevent a name-family
+collision with the event counter. Update Prometheus queries for the gauge and
+include the co-released Prometheus adapter.
+
+→ [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md" >}})
+→ [Worker Monitoring]({{< ref "/user-guide/ext-client/monitoring.md" >}})
+
+### Security and dependency updates
+
+- Actuator writes authenticated by a webapp/OAuth2 session require its CSRF token
+  in `X-XSRF-TOKEN`; authorized Actuator GETs return it (except `health`). Browser
+  HTTP Basic writes require a non-empty `X-XSRF-TOKEN`. Scripted HTTP Basic is
+  unaffected. A Prometheus scrape concurrent with gauge refresh no longer fails
+  with duplicate-label registration.
+- MariaDB Connector/J moves to **4.0.0**, including test/QA connections. TLS now
+  defaults to `verify-full`, so externally supplied MariaDB test databases need
+  compatible TLS configuration. See [EXBPMS-20](/security/notices/#notice-exbpms-20).
+- Managed Jackson 2 moves to **2.22.4**; Boot-based distributions use Boot-managed Jackson 3.
+- The trailing-slash redirect in Spring Boot/Run webapps uses the normalized
+  request path, preventing redirects to an attacker-controlled host through a
+  crafted path. See [EXBPMS-17](/security/notices/#notice-exbpms-17).
+- Webapps ship DOMPurify **3.4.17** and qs **6.16.2**. The DOMPurify exposure
+  concerned custom code using sanitizer options the product does not set.
+  See [EXBPMS-18](/security/notices/#notice-exbpms-18).
+- Kafka compression dependencies move to **lz4-java 1.11.4** and **snappy-java
+  1.1.10.12**. WildFly loads these versions as well and removes its older bundled
+  compression jars. Lz4 remains the plugin's default unless compression is
+  explicitly configured as snappy.
+- Tomcat **11.0.27** replaces 11.0.26, and WildFly **42.0.0.Final** (WildFly Core
+  34.0.0.Final) replaces 41.0.1.Final.
+- Spring Boot **4.1.2** and Spring Framework **7.0.10** replace 4.1.1/7.0.9.
+  Starter and Run retain Boot's Jackson 3.1.7 and HttpCore 5.4.4 management.
+- Apache HttpClient 5 **5.6.5** replaces 5.6.4 in the external task client,
+  HTTP/SOAP connectors and WildFly modules. Starter/Run use Boot's managed version.
+- Source frontend builds use Node.js **26.13.0 LTS**, npm **11.21.2**,
+  webpack **5.112.2** and ESLint 9. The generated REST reference uses Redoc **3.0.1**
+  with telemetry disabled. Test dependencies include Guava **33.7.2-jre**,
+  OpenTelemetry **1.67.0** and ChromeDriver **156.0.8078.80**.
+
+→ [Tech Stack]({{< ref "/introduction/tech-stack.md" >}})
+→ [Third-party dependency inventory and license notices]({{< ref "/introduction/third-party-libraries/camunda-bpm-platform-license-book.md" >}})
+
+### Database and upgrade considerations
+
+The ad-hoc turn-history tables `ACT_HI_ADHOC_TURN`, `ACT_HI_ADHOC_TURN_EL` and
+`ACT_HI_ADHOC_USAGE` require the matching **1.4.2 → 1.4.3** engine patch script
+(`<db>_engine_1.4_patch_1.4.2_to_1.4.3.sql`) or Liquibase changeSet
+`1.4.2-to-1.4.3`. Take a database backup immediately before migration.
+Connector JDBC migrations are separate and do not migrate the engine database.
+When implementing engine/client interfaces yourself, account for the added
+worker-aware `unlock` and client-builder timeout methods, the changed REST
+unlock resource signature, and `IdentityService#getCurrentUser()` and
+`AuthorizationService#getCurrentUserPermissions(Resource...)`. Review the
+task-query and connection-pool behavior changes above before upgrading.
+
+Ad-hoc subprocesses also change existing behavior:
+
+- Ad-hoc subprocesses deployed with an earlier version run only once their definition
+  is parsed again, and their inner flows need a running job executor.
+- Code iterating sub-processes or flow elements through the BPMN model API now also
+  sees `AdHocSubProcess` elements.
+- In worker-driven mode, deployment fails for an output collection or input parameter
+  named after an engine variable (`adHocCompletionConditionFulfilled`,
+  `adHocActivationSource`, `adHocSubProcessElements`, `adHocTurnCount`).
+- A plugin that sets a fallback serializer factory only when none is set must now do
+  so in `preInit`.
+- The extension properties of external tasks keep their document order.
+
+
+## 1.4.2-ee {#142-ee}
+
+**Release date:** 05.10.2026
+
+The second Enterprise patch on the 1.4.0 baseline. Everything in [1.4.1-ee](#141-ee) applies; this section lists what 1.4.2-ee adds or changes on top of it.
+
+### Highlights
+
+- **[Business events on SQL Server no longer lock the outbox table](#business-events-sql-server-locking)**, which stalled every engine operation that writes a business event
+- **[Business events are published on Oracle](#business-events-oracle)**. Before this release the dispatcher published nothing there
+- **[The dispatcher no longer runs out of memory on a backlog](#dispatcher-per-batch)**: it commits each batch on its own instead of caching the whole outbox, and an `Error` no longer stops it until restart
+- **[Query expressions can be kept away from beans](#query-expressions-without-beans)** with the new `enableBeansInQueryExpressions` setting
+- **[Schema patch](#142-schema)**: two new indexes. Liquibase applies them; read this if you apply the scripts by hand
+- **[Security](#142-security)**: FreeMarker (EXBPMS-15) and Jackson (EXBPMS-16) are patched, and the Spring Boot starter and Run now get the patched Jackson too
+
+### New Features
+
+#### Restricting Query Expressions to Built-in Functions {#query-expressions-without-beans}
+
+A saved filter stores its query, expressions included, and the engine evaluates them for everyone who runs the filter. In a Spring application, such an expression can by default reach every bean in the application context by name. The new process-engine setting `enableBeansInQueryExpressions` closes that path. Set it to `false` and query expressions keep the built-in functions, such as `currentUser()`, `currentUserGroups()` and `dateTime()`, but resolve no beans. Script Guard still applies.
+
+The default is `true`, which keeps the previous behavior. Turning it off breaks any filter that legitimately calls a bean: such an expression then fails with `Unable to resolve expression`.
+
+→ [Securing Custom Code — Queries]({{< ref "/user-guide/process-engine/securing-custom-code.md" >}}#queries)
+→ [Security — Limit the beans an expression can reach]({{< ref "/user-guide/security.md" >}}#limit-the-beans-an-expression-can-reach)
+
+#### Measuring the Outbox Backlog Cheaply
+
+`BusinessEventService#getOutboxBacklog()` returns the creation time of the oldest undelivered event and an upper-bound estimate of how many are pending. It reads only the two ends of the outbox's id index, so unlike `unprocessed().count()` its cost does not grow with the backlog. Use it to poll the backlog in monitoring.
+
+→ [Business Events — Querying the Outbox]({{< ref "/user-guide/process-engine/business-events.md" >}}#querying-the-outbox)
+
+#### Business-Event Dispatch Listeners
+
+The new `BusinessEventDispatchListener` SPI reports every publish attempt and every dispatcher batch: the outcome, the number of records dispatched, and the time spent in the publisher and in the database. Spring Boot registers listener beans automatically. A failing listener is logged as `ENGINE-00021` and never affects dispatching.
+
+{{< note title="Monitoring extension" class="info" >}}
+The Micrometer meters built on this SPI, and the outbox backlog gauges built on `getOutboxBacklog()`, are not yet part of the monitoring extension release that 1.4.2-ee ships with (1.12.0-ee). See [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md" >}}#business-events-dispatcher).
+{{< /note >}}
+
+#### Fetch-and-Lock Diagnostic Logs
+
+When the long-polling fetch-and-lock handler rejects requests with "too many requests", it now logs why. `ENGINE-REST-FAL001` summarizes the queued requests by worker, timeout and topic, and `ENGINE-REST-FAL002` reports acquisition cycles longer than one second. Each is logged at most once per interval, set with the new `fetch-and-lock-diagnostic-log-interval` parameter (seconds, default `60`; Spring Boot: `eximeebpms.bpm.rest-api.fetch-and-lock.diagnostic-log-interval`). Which requests are rejected is unchanged.
+
+→ [External Tasks — Diagnostic Logs]({{< ref "/user-guide/process-engine/external-tasks.md" >}}#diagnostic-logs)
+
+#### EximeeBPMS Extension Namespaces
+
+Process and decision definitions may declare extensions in EximeeBPMS' own namespaces, `http://eximeebpms.org/schema/1.0/bpmn` and `http://eximeebpms.org/schema/1.0/dmn`, as well as in Camunda's. Both are read the same way, even mixed in one document. Definitions are still written with the Camunda namespace, so files stay readable by Camunda tooling. Existing definitions need no change.
+
+### Database Schema Update {#142-schema}
+
+1.4.2-ee adds two indexes, so that deletes no longer scan the table:
+
+- on `ACT_RU_BUS_EVT_OBX.TASK_ID_`, used when a standalone task's events are deleted;
+- on `ACT_RU_SCRIPT_VIOLATION.TIMESTAMP_`, used by the violation cleanup.
+
+On MySQL and MariaDB, the same patch also changes `ACT_RU_SCRIPT_VIOLATION.TIMESTAMP_` from `timestamp(3)` to `datetime(3)` on schemas that were upgraded, so that it matches a fresh schema.
+
+Liquibase applies the patch. If you apply the scripts by hand, run `$DATABASENAME_engine_1.4_patch_1.4.1_to_1.4.2_1.sql` and `…_2.sql`, and skip a script whose table does not exist: the engine creates `ACT_RU_BUS_EVT_OBX` only with business events enabled, and `ACT_RU_SCRIPT_VIOLATION` only when Script Guard is not disabled. Take a backup before running them.
+
+{{< note title="Schemas installed from the SQL distribution, 1.2.19-ee to 1.4.1-ee" class="warning" >}}
+The engine create script in `eximeebpms-sql-scripts` of these versions does not create `ACT_RU_SCRIPT_VIOLATION`. In Script Guard's `AUDIT` mode, an operation whose script triggers a rule then fails instead of recording the violation. Start the engine once with `databaseSchemaUpdate=true` to create the table. The 1.4.2-ee scripts include it again.
+{{< /note >}}
+
+→ [Database Schema]({{< ref "/user-guide/process-engine/database/database-schema.md" >}})
+
+### Behavior Changes
+
+- **Outbox and violation cleanups delete in chunks.** Each run of the business-event outbox cleanup and of the script-violation cleanup deletes at most 1,000 rows and reschedules itself immediately while rows remain. One unbounded `DELETE` locked the whole table on SQL Server. → [Business Events — Configuration]({{< ref "/user-guide/process-engine/business-events.md" >}}#configuration)
+- **`dispatcher-batch-size` is also the transaction size.** The dispatcher still reads the outbox until it is empty, but now commits after every batch. An aborted cycle redelivers at most one batch.
+- **Generated BPMN XML uses the `camunda` prefix.** XML produced by `Bpmn.createProcess()` and the fluent builder declares `xmlns:camunda` and writes `camunda:`-prefixed extension attributes, instead of binding the `eximeebpms` prefix to the Camunda namespace URI. The parsed model is unchanged; only code that compares generated XML as text is affected.
+- **`eximeebpms-test-utils-testcontainers` relies on the built-in Testcontainers providers.** It no longer ships its own container providers or `testcontainers.properties`. Test JDBC URLs change from `jdbc:tc:campostgresql:`, `jdbc:tc:cammysql:` and `jdbc:tc:camsqlserver:` to the standard `jdbc:tc:postgresql:`, `jdbc:tc:mysql:` and `jdbc:tc:sqlserver:`.
+
+### Bug Fixes
+
+#### Business Events on SQL Server Locked the Outbox Table {#business-events-sql-server-locking}
+
+On SQL Server, the business-event dispatcher and the outbox cleanup took a lock on the whole outbox table. Every engine operation that writes a business event, jobs included, waited behind it. The dispatcher now reads through the index of undelivered rows, and the cleanup deletes in chunks (see [Behavior Changes](#behavior-changes)).
+
+#### Business Events Were Never Published on Oracle {#business-events-oracle}
+
+On Oracle, the dispatcher's fetch failed on every cycle with `ORA-02014`, because Oracle rejects `FOR UPDATE` on the view its paging builds. Nothing was published. Oracle now has its own statement, which locks only the batch.
+
+#### The Dispatcher Could Run Out of Memory on a Backlog {#dispatcher-per-batch}
+
+The dispatcher drained the whole outbox in one transaction, and every row it read stayed in that transaction's entity cache, payload included, until the outbox was empty. A backlog, or events arriving as fast as they were published, grew the heap without bound and could end in `OutOfMemoryError: Java heap space` on the `BPM-BusinessEventDispatcher` thread. Each batch (`dispatcher-batch-size`) is now its own transaction, so the dispatcher holds at most one batch in memory. An `Error` thrown while dispatching no longer stops it until restart.
+
+#### Other Fixes
+
+- **External tasks:** an `Error` in the long-polling fetch-and-lock handler stopped it for good, and every later `fetchAndLock` with `asyncResponseTimeout` failed with HTTP 500 "too many requests" until restart. The handler now logs the error and keeps running.
+- **SQL Server and MySQL/MariaDB:** the dispatcher skipped its cycle whenever an engine transaction had just written an event, which delayed delivery under load. It now takes the events before the uncommitted one and never skips an event.
+- **MariaDB and DB2:** a dispatcher that lost the lock to another node logged an unexpected error on every collision. The lock errors are now recognised and the cycle is skipped quietly.
+- **Oracle:** a dispatcher stopped in the middle of a batch rolled the batch back and closed its database connection. The batch now commits before the dispatcher stops.
+- **DB2:** `BusinessEventService.createBusinessEventOutboxQuery()` failed with `SQLCODE=-134`. It no longer selects `DISTINCT` over the payload.
+- **Oracle:** once script security had written its configuration, every command after the first failed with a `NullPointerException`. An empty property value, which Oracle stores as NULL, is now handled.
+- **Oracle and DB2, upgrade from 1.3:** the 1.3 → 1.4 upgrade scripts failed on both databases (`ORA-03076` on Oracle, `SQL0104N` on DB2) in the business-event table and index definitions. Both are fixed. The scripts are not idempotent: if you already ran a failed upgrade, account for the objects it created before you run it again.
+- **Liquibase on MariaDB:** the changelog named its scripts for MySQL only, so every changeset failed validation on MariaDB. MariaDB now uses the MySQL scripts.
+
+### Technical Updates
+
+#### Dependency Updates
+
+Relative to 1.4.1-ee:
+
+- Jackson 2.22.3 (from 2.22.1). The Spring Boot starter and EximeeBPMS Run now get it too; they previously resolved Jackson 2.21.5 through Spring Boot's dependency management. Jackson 3 (`tools.jackson`) 3.1.7 (from 3.1.5) in the same two distributions
+- Apache FreeMarker 2.3.35 (from 2.3.31)
+- MariaDB Connector/J 3.5.10 (from 3.5.7)
+- Apache HttpCore 5 5.4.4 (from 5.4.3)
+- In the web applications: lodash 4.18.1 (from 4.17.21), preact 10.29.8 (from 10.26.8) and qs 6.16.0 (from 6.15.3)
+- Monitoring extension: unchanged, `eximeebpms-enterprise-bpm-spring-boot-monitor` 1.12.0-ee
+
+→ [Tech Stack]({{< ref "/introduction/tech-stack.md" >}})
+
+#### Other Changes
+
+- Source files written for EximeeBPMS carry the project's own copyright header. Nineteen of them had carried Camunda's.
+- The manual states each supported database version's vendor end-of-life date. → [Supported Environments]({{< ref "/introduction/supported-environments.md" >}})
+
+### Security {#142-security}
+
+| Notice | Component | CVE | Fixed version |
+| --- | --- | --- | --- |
+| [EXBPMS-15](/security/notices/#notice-exbpms-15) | Apache FreeMarker | [CVE-2026-84939](https://github.com/advisories/GHSA-27j2-h3m2-8237) | FreeMarker → 2.3.35 |
+| [EXBPMS-16](/security/notices/#notice-exbpms-16) | `jackson-core`, `jackson-databind` | [CVE-2026-68497](https://github.com/advisories/GHSA-q4xh-88c3-wmh7), [CVE-2026-19032](https://github.com/advisories/GHSA-wjgm-6hv5-3cvf), [CVE-2026-83557](https://github.com/advisories/GHSA-gx83-3vf8-gh7j), [CVE-2026-89407](https://github.com/advisories/GHSA-p6pp-m3f8-5c89), [CVE-2026-89425](https://github.com/advisories/GHSA-7hhh-6rmp-j9qf), [CVE-2026-91776](https://github.com/advisories/GHSA-wv8q-qhhj-9h54), [CVE-2026-91777](https://github.com/advisories/GHSA-cxp5-3px4-pw24) | Jackson → 2.22.3, Jackson 3 → 3.1.7 |
+
+The Spring Boot starter and EximeeBPMS Run resolved Jackson through Spring Boot's own dependency management, so earlier fixes did not reach them. They now get Jackson 2.22.3 and Jackson 3 3.1.7 like the rest of the product. EXBPMS-16 covers them too.
+
+Three libraries bundled into the web applications are upgraded:
+
+- lodash 4.18.1, fixing [CVE-2026-4800](https://github.com/advisories/GHSA-r5fr-rjxr-66jc) (code injection through `_.template`) and [GHSA-f23m-r3pf-42rh](https://github.com/advisories/GHSA-f23m-r3pf-42rh) (prototype pollution in `_.unset` and `_.omit`);
+- preact 10.29.8, used by the forms library, fixing [CVE-2026-22028](https://github.com/advisories/GHSA-36hm-qxxp-pg3m) (JSON VNode injection, high severity);
+- qs 6.16.0, used by the HTTP client, fixing [CVE-2026-82562](https://github.com/advisories/GHSA-x5fp-wj9c-mxmx) (array-limit bypass) and [CVE-2026-82417](https://github.com/advisories/GHSA-4mjr-xmp4-gh2g) (denial of service).
+
+The other npm advisories cleared in this release are in build and development tooling, which no distribution contains.
+
+For the full list of security notices, see the [Security Notices](/security/notices/) page.
 
 ---
 

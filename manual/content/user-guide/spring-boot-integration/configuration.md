@@ -393,10 +393,40 @@ The available properties are as follows:
 <tr><td colspan="4"><b>Datasource</b></td></tr>
 
 <tr>
-<td rowspan="5"><code>eximeebpms.bpm.database</code></td>
+<td rowspan="11"><code>eximeebpms.bpm.database</code></td>
 <td><code>.schema-update</code></td>
-<td>If automatic schema update should be applied, use one of [true, false, create, create-drop, drop-create]</td>
+<td>What happens to the schema at start, one of [true, false, create, create-drop, drop-create, auto, validate, off]; see <a href="{{< ref "/user-guide/process-engine/database/database-configuration.md" >}}">Database Configuration</a>. <code>auto</code> migrates an existing schema (<a href="{{< ref "/installation/database-schema-migration.md" >}}">Automatic Schema Migration</a>). Quote <code>'off'</code> in YAML.</td>
 <td><code>true</code></td>
+</tr>
+
+<tr>
+<td><code>.schema-update-allow-destructive-steps</code></td>
+<td>Lets the schema migration run a step that removes a feature with its data (the removal of the CMMN tables in the update to 1.4).</td>
+<td><code>false</code></td>
+</tr>
+
+<tr>
+<td><code>.schema-update-ignore-liquibase</code></td>
+<td>Lets the schema migration change a database whose schema is managed with the EximeeBPMS Liquibase changelog.</td>
+<td><code>false</code></td>
+</tr>
+
+<tr>
+<td><code>.schema-update-online-indexes</code></td>
+<td>How the schema migration builds new indexes: <code>deferred</code> (online where possible, otherwise left for a maintenance window), <code>preferred</code> (online where possible, otherwise plainly), <code>required</code> (online or refused), <code>off</code> (plainly).</td>
+<td><code>deferred</code></td>
+</tr>
+
+<tr>
+<td><code>.schema-update-lock-timeout-seconds</code></td>
+<td>How long a node waits for the schema migration lock of a node that stopped responding before its start is refused.</td>
+<td><code>600</code></td>
+</tr>
+
+<tr>
+<td><code>.schema-update-statement-lock-timeout-seconds</code></td>
+<td>How long one statement of the schema migration waits for its table lock before it fails (a failed non-unique online index is deferred only in <code>deferred</code> mode; <code>preferred</code> and <code>required</code> fail the migration).</td>
+<td><code>30</code></td>
 </tr>
 
 <tr>
@@ -423,6 +453,12 @@ The available properties are as follows:
 It has to be disabled for some databases.
 See the <a href="{{<ref "/user-guide/process-engine/database/database-configuration.md#jdbc-batch-processing" >}}">user guide</a> for further details.</td>
 <td><i>EximeeBPMS default value: true</i></td>
+</tr>
+
+<tr>
+<td><code>.utc-dates-enabled</code></td>
+<td>Optional override of the automatic date storage: <code>true</code> forces UTC, <code>false</code> forces the time zone of the JVM of an existing database that has not been migrated (a database already marked UTC refuses it, unless the JVM runs in UTC), unset selects automatically (UTC for a new schema and for a schema marked UTC by the migration, the time zone of the JVM for an existing unmarked database). Existing databases are migrated with the scripts, see <a href="{{<ref "/update/database-time-zone.md" >}}">Database Time Zone: Migrating Dates to UTC</a>.</td>
+<td><i>unset (automatic)</i></td>
 </tr>
 
 <tr><td colspan="4"><b>Eventing</b></td></tr>
@@ -502,6 +538,32 @@ See the <a href="{{<ref "/user-guide/spring-boot-integration/the-spring-event-br
 <td><code>.retention-days</code></td>
 <td>Number of days after which violation records are automatically purged. <code>0</code> disables purging.</td>
 <td><code>0</code></td>
+</tr>
+
+<tr><td colspan="4"><b>String Variable</b></td></tr>
+<tr>
+<td rowspan="4"><code>eximeebpms.bpm.string-variable</code></td>
+<td><code>.long-values-enabled</code></td>
+<td>Store a <code>string</code> variable above the length of the database column in the byte array table. When <code>false</code>, writing such a text fails with <code>ENGINE-03170</code>. See <a href="{{< ref "/user-guide/process-engine/variables.md#long-strings" >}}">Long strings</a>.</td>
+<td><code>true</code></td>
+</tr>
+
+<tr>
+<td><code>.max-length</code></td>
+<td>The longest <code>string</code> variable the engine accepts, in characters (<code>ENGINE-03171</code>). Applies to new writes only.</td>
+<td><i>none</i></td>
+</tr>
+
+<tr>
+<td><code>.long-value-threshold</code></td>
+<td>Expert setting: the longest text that stays in the <code>TEXT_</code> column, in the unit of the database. May lower the limit of the database; a higher value needs <code>.force-long-value-threshold</code>.</td>
+<td><i>the limit of the database</i></td>
+</tr>
+
+<tr>
+<td><code>.force-long-value-threshold</code></td>
+<td>Accept a <code>.long-value-threshold</code> above the limit of the database, for a schema whose <code>TEXT_</code> columns were widened by hand.</td>
+<td><code>false</code></td>
 </tr>
 
 <tr><td colspan="4"><b>Webapp</b></td></tr>

@@ -15,6 +15,199 @@ for our reporting process and disclosure timeline.
 
 ## EximeeBPMS notices
 
+## Notice EXBPMS-21
+
+**Publication Date:** November 20, 2026
+
+**Product affected:** The Java runtime shipped in EximeeBPMS container images: the Community Edition images `ghcr.io/eximeebpms/eximeebpms-bpm-platform` (`run` and `tomcat`), the Enterprise Edition images `eximeebpms.nexus.dev.consdata.org/eximeebpms/eximeebpms-bpm-platform`, and the Enterprise connectors bundle image `eximeebpms.nexus.dev.consdata.org/eximeebpms/eximeebpms-connectors-bundle`. EximeeBPMS code is not affected; an installation that runs a distribution on its own Java runtime is affected through that runtime.
+
+**Impact:**
+
+[CVE-2026-114938](https://nvd.nist.gov/vuln/detail/CVE-2026-114938) is a vulnerability in the compiler component of the Java runtime (CVSS 3.1 base score 8.1). It is difficult to exploit, but an unauthenticated attacker with network access can take over the Java runtime by supplying data to the affected APIs, for example through a web service. The fixed versions of the Alpine packages our images use are OpenJDK 17.0.21.1, 21.0.13.1 and 25.0.5.1; other vendors may number their fixed releases differently.
+
+**Affected versions:**
+
+- Community Edition 1.4.0 images (`run-1.4.0`, `tomcat-1.4.0`, and `run-latest`, `tomcat-latest`, `latest` while they pointed to 1.4.0) as first published: OpenJDK 21.0.12.
+- Community Edition 1.3.0 and earlier images (`run-` and `tomcat-` 1.0.0 to 1.3.0, and `1.0.0`): OpenJDK 17 older than 17.0.21.1 (17.0.12 in 1.3.0).
+- Enterprise Edition images 1.4.1-ee up to and including 1.4.3-ee (`run-` and `tomcat-`) as first published: an OpenJDK older than the fixed versions.
+- Enterprise connectors bundle images 1.0.0-ee and 1.1.0-ee: OpenJDK 25 older than 25.0.5.1.
+- Any installation running an EximeeBPMS distribution on a Java runtime older than the fixed versions above.
+
+**Solution:**
+
+- **Community Edition:** **1.4.1** (`run-1.4.1`, `tomcat-1.4.1`, now also `run-latest`, `tomcat-latest` and `latest`) ships OpenJDK 21.0.13.1; the engine and distributions are unchanged from 1.4.0 and the Java major version stays 21. Moving to the 1.4.1 tags is the recommended fix, because a new tag is always pulled. The `run-1.4.0` and `tomcat-1.4.0` images were also republished under the same tags with OpenJDK 21.0.13.1.
+- **Enterprise Edition:** the `run-1.4.3-ee` and `tomcat-1.4.3-ee` images were republished under the same tags with OpenJDK 25.0.5.1; later Enterprise Edition releases ship it from their first publication. The 1.4.1-ee and 1.4.2-ee images are not republished; move to 1.4.3-ee or later.
+- **Community Edition 1.3.0 and earlier:** these images are not republished. Move to the 1.4.1 images, or run the distribution on a fixed Java runtime.
+- **Enterprise connectors bundle:** fixed in 1.2.0-ee. Until then, a derived image updates the runtime:
+
+  ```dockerfile
+  FROM eximeebpms.nexus.dev.consdata.org/eximeebpms/eximeebpms-connectors-bundle:1.1.0-ee
+  USER root
+  RUN apk upgrade --no-cache openjdk25-jre-headless
+  USER 1000:1000
+  ```
+
+- **Own Java runtime:** update it to 17.0.21.1, 21.0.13.1, 25.0.5.1 or later, or to your vendor's release that fixes CVE-2026-114938.
+
+**Picking up a republished image:**
+
+This applies to the republished 1.4.0 and 1.4.3-ee tags, not to a move to a new tag such as `run-1.4.1`. A republished image keeps its tag, so a host or cluster that already holds the tag keeps running the old image until it pulls again. The Helm chart's default `image.pullPolicy` is `IfNotPresent`; the HA profile's `Always` applies only to newly started pods. Pull explicitly (`docker pull <image>:<tag>`, `docker compose pull`), or restart the pods with `imagePullPolicy: Always` or with the image referenced by its new digest, then confirm the runtime in the running container:
+
+```shell
+docker exec <container> java -version   # or: kubectl exec <pod> -- java -version
+```
+
+The output must show 21.0.13.1 or 25.0.5.1 or later.
+
+---
+
+## Notice EXBPMS-20
+
+**Publication Date:** November 5, 2026
+
+**Product affected:** EximeeBPMS's MariaDB test and QA connections: the `mariadb` Maven profile, the Testcontainers test utilities and the Tomcat QA runtime.
+
+**Impact:**
+
+MariaDB Connector/J versions before 3.3.7, 3.4.5 and 3.5.11 in their respective lines are affected by four vulnerabilities requiring a malicious or compromised database server, or an attacker controlling the server side of the connection:
+
+- [CVE-2026-119210](https://github.com/advisories/GHSA-fhx5-2xqw-2cgm): a forged LOCAL INFILE request can read files accessible to the client JVM when `allowLocalInfile` is enabled.
+- [CVE-2026-119276](https://github.com/advisories/GHSA-h599-m3w5-9m7x): server-declared lengths in OK packets can cause excessive heap allocations.
+- [CVE-2026-119280](https://github.com/advisories/GHSA-4jq2-8v3c-97w8): invalid lengths in XA recovery results can cause excessive allocations or unchecked exceptions in applications using XA recovery.
+- [CVE-2026-119281](https://github.com/advisories/GHSA-grfq-r75j-rw9x): unguarded changes to the result character set can cause strings to be decoded incorrectly.
+
+**Affected versions:**
+
+EximeeBPMS Enterprise Edition 1.4.1-ee declares Connector/J 3.5.7 in its `mariadb` Maven profile, and 1.4.2-ee declares Connector/J 3.5.10 in the paths above. Community Edition 1.4.0 does not declare this driver in those paths. An installation that supplies its own MariaDB driver must check that driver's version separately.
+
+**Solution:**
+
+Enterprise Edition **1.4.3-ee** updates the shared driver version to 4.0.0, fixing all four vulnerabilities. The WildFly engine integration suite also gains a native MariaDB datasource and driver module; previously it tried the MySQL driver for a `jdbc:mariadb:` URL and could not start. Supported MariaDB server versions remain 11.4 and 12.3. Community Edition's development branch still declares 3.5.10; porting this update is pending the next Community Edition curation. For a separately supplied driver, update it to a patched release independently of EximeeBPMS. Disabling `allowLocalInfile` mitigates CVE-2026-119210 only.
+
+**Upgrading the driver:**
+
+Connector/J 4.0 requires Java 17 or later; EximeeBPMS's Java 21 baseline already satisfies this. TLS now defaults to `sslMode=verify-full`, so an external test or QA database must provide compatible TLS and server identity validation. MariaDB 11.4 and later support zero-configuration TLS with compatible authentication; other configurations may need `serverSslCert` or `trustStore`. For a deliberately unencrypted local test database, `sslMode=disable` must be explicit; do not use that workaround for production. This update does not disable TLS in the build profiles.
+
+`PreparedStatement.executeQuery()` now rejects statements that return no result set; use `execute()` or `executeUpdate()` for those statements. `Connection.setSavepoint()` now rejects auto-commit mode; start a transaction before creating a savepoint. AWS IAM authentication moves to the separate `mariadb-java-client-aws` artifact. See the [Connector/J 4.0.0 release notes](https://mariadb.com/docs/release-notes/connectors/java/4.0/4.0.0) before replacing an installation's own driver.
+
+---
+
+## Notice EXBPMS-19
+
+**Publication Date:** November 2, 2026
+
+**Product affected:** EximeeBPMS Run, in both its default (`default.yml`) and production (`production.yml`) configuration, including the Docker images built from it. The Tomcat and WildFly distributions and the Spring Boot starter do not ship this setting.
+
+**Impact:**
+
+The configuration files shipped with Run set `management.endpoints.web.exposure.include: prometheus,*`, which exposes every Spring Boot Actuator endpoint over HTTP. Run requires no authentication for any of them. Anyone who can reach Run's HTTP port can therefore:
+
+- read the application's configuration and environment (`/actuator/env`, `/actuator/configprops`); Spring Boot masks the values, but property names, configuration file locations and the structure of the configuration are visible,
+- read internal details: `beans`, `conditions`, `mappings`, `scheduledtasks`, `sbom`, `threaddump`, and the meter values through `/actuator/metrics` and, where Prometheus export is enabled as in `production.yml`, `/actuator/prometheus`,
+- change log levels at runtime through `POST /actuator/loggers/{name}`, for example to `TRACE`, which can write additional data into the logs and fill the disk.
+
+`/actuator/heapdump` is not available in the affected releases. Enabling REST API authentication (`eximeebpms.bpm.run.auth.enabled`) does not protect these endpoints.
+
+**Affected versions:**
+
+All EximeeBPMS Enterprise Edition releases up to and including 1.4.2-ee, and Community Edition releases 1.1.0 up to and including 1.4.0.
+
+**Solution:**
+
+Fixed in EximeeBPMS Enterprise Edition **1.4.3-ee**: the shipped configuration exposes only `health` and `prometheus`, `prometheus` requires authentication (in 1.4.3-ee and 1.4.4-ee; from the release after 1.4.4-ee only while `eximeebpms.bpm.run.auth.enabled` is `true`), and any other endpoint an installation exposes requires an engine administrator. Pending in the next Community Edition release. On an affected version, change `management.endpoints.web.exposure.include` in your `default.yml` or `production.yml` to `health`, or block `/actuator` at a reverse proxy. Affected versions authenticate none of the Actuator endpoints, `prometheus` included: if you keep any other endpoint exposed, restrict access to it at the network or a reverse proxy.
+
+---
+
+## Notice EXBPMS-18
+
+**Publication Date:** October 28, 2026
+
+**Product affected:** EximeeBPMS's web applications (Cockpit, Tasklist, Admin and Welcome) in every distribution, and therefore the Tomcat and WildFly distributions, the Spring Boot starter for the web applications and EximeeBPMS Run. The engine, the REST API and the external task client do not use DOMPurify.
+
+**Impact:**
+
+The version of `DOMPurify` shipped with the web applications (3.4.16 in 1.4.2-ee, 3.4.13 in Community Edition 1.4.0) had the following vulnerabilities. Earlier releases bundle DOMPurify 3.2.4, which is affected by the second and third but not the first:
+
+- [GHSA-cg2g-xh64-v4q7](https://github.com/advisories/GHSA-cg2g-xh64-v4q7) (critical): with `SAFE_FOR_TEMPLATES` and a DOM-returning mode (`RETURN_DOM`, `RETURN_DOM_FRAGMENT` or `IN_PLACE`), template expressions survive sanitization inside an attached shadow root.
+- [GHSA-mrv2-3pqr-j5jr](https://github.com/advisories/GHSA-mrv2-3pqr-j5jr) (high): in `IN_PLACE` mode, a hook that removes the current node's parent or an unvisited sibling leaves that subtree's event handlers in place.
+- [GHSA-c6gr-qvv4-5v3f](https://github.com/advisories/GHSA-c6gr-qvv4-5v3f) (low): with `PARSER_MEDIA_TYPE` set to `application/xhtml+xml`, the guard against SMIL `attributeName="href"` is skipped.
+
+**None of them applies to EximeeBPMS's own code.** Each needs sanitizer options the web applications never set. Their only caller, the form viewer (`@bpmn-io/form-js`) that renders forms in Tasklist and Cockpit, passes `FORCE_BODY` and `FORBID_TAGS` and takes a string back; it registers no hooks and uses the HTML parser.
+
+The web applications also expose the library as the global `window.DOMPurify`, so embedded forms and plugins can call it. A custom form or plugin that calls it with the options above was exposed.
+
+The same releases also bundle `qs` (6.16.0 in 1.4.2-ee, 6.15.3 in Community Edition 1.4.0), affected by [CVE-2026-110816](https://github.com/advisories/GHSA-6pq8-jhm2-2vcw): `qs.stringify` with `arrayFormat: 'comma'` throws on an array element with a non-callable `toString`. The web applications call `qs` only through their HTTP client, which does not use that format, so they are not affected.
+
+**Affected versions:**
+
+All EximeeBPMS Enterprise Edition releases up to and including 1.4.2-ee, and all Community Edition releases up to and including 1.4.0.
+
+**Solution:**
+
+Fixed in EximeeBPMS Enterprise Edition **1.4.3-ee**: the web applications ship DOMPurify 3.4.17 and `qs` 6.16.2. Pending in the next Community Edition release. On an affected version, custom forms and plugins that call `window.DOMPurify` should not combine `SAFE_FOR_TEMPLATES` with a DOM-returning mode, should not remove other nodes from `IN_PLACE` hooks, and should not set `PARSER_MEDIA_TYPE` to `application/xhtml+xml`.
+
+---
+
+## Notice EXBPMS-17
+
+**Publication Date:** October 6, 2026
+
+**Product affected:** EximeeBPMS's Spring Boot starter for the web applications (`eximeebpms-bpm-spring-boot-starter-webapp`) and EximeeBPMS Run, which is built on it. The Tomcat and WildFly distributions serve the web applications through a different filter and are not affected.
+
+**Impact:**
+
+The starter answers a request for an application's root without a trailing slash, such as `/eximeebpms/app/cockpit`, with a redirect to the same path plus `/`. It built that redirect from the request URI exactly as the client sent it, before the servlet container normalizes it. A link like `https://bpms.example.com//attacker.example/../eximeebpms/app/cockpit` still reaches the web application, but is answered with a redirect to `//attacker.example/../eximeebpms/app/cockpit/`, which the browser follows to `attacker.example`.
+
+This is an open redirect: an attacker can send a link that starts on your EximeeBPMS host and ends on a site of their choosing, for example a copy of the login page. It does not give access to EximeeBPMS itself.
+
+**Affected versions:**
+
+All EximeeBPMS Enterprise Edition releases up to and including 1.4.2-ee, and all Community Edition releases up to and including 1.4.0, when the web applications are run through the Spring Boot starter or Run.
+
+**Solution:**
+
+Fixed in EximeeBPMS Enterprise Edition **1.4.3-ee**: the redirect is built from the normalized request path. Pending in the next Community Edition release. On an affected version, a reverse proxy in front of EximeeBPMS that rejects request paths containing `//` or `/../` mitigates the vulnerability.
+
+---
+
+## Notice EXBPMS-16
+
+**Publication Date:** September 29, 2026 &nbsp;|&nbsp; **Updated:** October 5, 2026: four further Jackson advisories, the Spring Boot starter and Run, and the Community Edition
+
+**Product affected:** EximeeBPMS's Tomcat and WildFly distributions — the Jackson libraries they ship for the REST API (`engine-rest`), for Spin's JSON data format (`eximeebpms-spin-dataformat-json-jackson`, the engine's `json` script and variable handling) and for the web applications. Also affects the Java external task client (`eximeebpms-external-task-client`) and the Kafka business-events plugin, both of which bundle Jackson themselves, and the Spring Boot starter and EximeeBPMS Run, which take Jackson from Spring Boot's dependency management rather than from EximeeBPMS's own.
+
+**Impact:**
+
+The versions of `jackson-core` and `jackson-databind` bundled with EximeeBPMS had the following vulnerabilities:
+
+- [CVE-2026-68497](https://github.com/advisories/GHSA-q4xh-88c3-wmh7) (CVSS 7.5): an unbounded number parse when deserializing `javax.xml.datatype.Duration` or `XMLGregorianCalendar`. A crafted value makes the parser consume disproportionate CPU and memory, which is a denial of service.
+- [CVE-2026-19032](https://github.com/advisories/GHSA-wjgm-6hv5-3cvf) (CVSS 5.3): deserializing `java.nio.file.Path` applied no scheme allowlist, so a crafted document could have the resulting path resolved through a `FileSystemProvider` the application never intended to use.
+- [CVE-2026-83557](https://github.com/advisories/GHSA-gx83-3vf8-gh7j) (CVSS 5.6): `DefaultBaseTypeLimitingValidator`'s list of unsafe base types was missing `Comparable`, weakening it as a defence against polymorphic deserialization attacks.
+- [CVE-2026-89407](https://github.com/advisories/GHSA-p6pp-m3f8-5c89) (CVSS 7.5, `jackson-core`): quadratic backtracking in the regular expression that checks whether a string looks like a valid floating-point number. A crafted value consumes disproportionate CPU.
+- [CVE-2026-89425](https://github.com/advisories/GHSA-7hhh-6rmp-j9qf) (CVSS 7.5, `jackson-core`): the UTF-8 parser does not limit the length of the invalid token it reports in an error message, so a crafted malformed document grows that message without bound.
+- [CVE-2026-91776](https://github.com/advisories/GHSA-wv8q-qhhj-9h54) (CVSS 7.5): polymorphic deserialization retains every unknown type id it encounters, so a stream of documents with distinct unknown type ids grows memory without bound.
+- [CVE-2026-91777](https://github.com/advisories/GHSA-cxp5-3px4-pw24) (CVSS 7.5): completing forward object references takes quadratic time, so a crafted document using object identities consumes disproportionate CPU.
+
+**The third does not apply to EximeeBPMS.** That validator only takes effect once polymorphic type handling is switched on globally, and no part of the product installs a `PolymorphicTypeValidator` or enables Jackson's default typing. We searched both editions' sources to confirm it.
+
+The first two need a request body, or a process variable, that the application deserializes into one of the named types. EximeeBPMS's own REST contracts use none of them. The route that is open by design is Spin: a process definition may map JSON to any Java class it names, and that is what `deserializationAllowedClasses` and `deserializationAllowedPackages` exist to restrict. An installation that has configured those, and does not list the affected types, was already out of reach of both. An installation that has not is limited only by what its own process definitions ask for.
+
+The two `jackson-core` vulnerabilities apply to any JSON EximeeBPMS parses, so any client allowed to call the REST API can reach them. CVE-2026-91776 needs polymorphic deserialization, which several REST request bodies use through type annotations, for example process instance modification instructions and filters. CVE-2026-91777 needs classes that declare object identities; EximeeBPMS's own classes declare none, so only Spin mapping into application classes that do is exposed.
+
+**Affected versions:**
+
+All EximeeBPMS Enterprise Edition releases up to and including 1.4.1-ee. Releases from 1.3.1-ee onwards bundle Jackson 2.22.1; the 1.2.x line bundles 2.21.3 or 2.21.4. In the Spring Boot starter and Run, 1.4.1-ee resolves Jackson 2.21.5 and Jackson 3 (`tools.jackson`) 3.1.5 through Spring Boot. Every one of these versions is inside the ranges of all seven advisories.
+
+All Community Edition releases are affected. Community Edition 1.4.0 bundles 2.22.2, which is fixed for the first three advisories but not for the four added on October 5. Earlier Community releases bundle 2.15.2, which is inside the ranges of every advisory here except CVE-2026-89407.
+
+The fixed versions are 2.18.10, 2.21.6, 2.22.2 and 3.1.6 for the first three advisories, and 2.18.11, 2.21.7, 2.22.3 and 3.1.7 for the four added on October 5, each for its own line.
+
+**Solution:**
+
+Fixed in EximeeBPMS 1.4.2-ee (Enterprise Edition, released October 5, 2026): Jackson is upgraded to 2.22.3 across every distribution, including the Spring Boot starter and Run, which now take EximeeBPMS's Jackson version instead of Spring Boot's, and Jackson 3 to 3.1.7 in those two. Pending in the next Community Edition release. On an affected version, setting `deserializationAllowedClasses` or `deserializationAllowedPackages` to the types your process definitions actually deserialize mitigates CVE-2026-68497, CVE-2026-19032 and the Spin route of CVE-2026-91777, and is worth doing regardless of this notice; the `jackson-core` vulnerabilities and CVE-2026-91776 have no configuration workaround.
+
+---
+
 ## Notice EXBPMS-15
 
 **Publication Date:** September 25, 2026
@@ -35,7 +228,7 @@ All EximeeBPMS Enterprise Edition releases up to and including 1.4.1-ee, and all
 
 **Solution:**
 
-Fixed in EximeeBPMS 1.4.2-ee (Enterprise Edition, pending release): FreeMarker is upgraded to 2.3.35 in both the Tomcat and WildFly distributions. Pending in the next Community Edition release. On an affected version, disabling FreeMarker's localized lookup (`Configuration.setLocalizedLookup(false)`) also mitigates the vulnerability.
+Fixed in EximeeBPMS 1.4.2-ee (Enterprise Edition, released October 5, 2026): FreeMarker is upgraded to 2.3.35 in both the Tomcat and WildFly distributions. Pending in the next Community Edition release. On an affected version, disabling FreeMarker's localized lookup (`Configuration.setLocalizedLookup(false)`) also mitigates the vulnerability.
 
 ---
 

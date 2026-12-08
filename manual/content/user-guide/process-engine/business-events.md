@@ -1,6 +1,7 @@
 ---
 
 title: 'Business Events'
+description: "Publish domain-level events, such as a completed task, a changed variable or an ended process instance, to external systems through a transactional outbox."
 weight: 207
 
 menu:
@@ -26,19 +27,41 @@ Business Events use the **transactional outbox pattern**:
 2. A background dispatcher periodically reads batches of undelivered rows from the outbox and hands them to the configured **publisher**.
 3. Once a publisher confirms delivery, the corresponding outbox rows are marked delivered; a separate cleanup job removes delivered rows past their retention period.
 
-Because the outbox write is part of the same transaction as the business change, an event is never recorded for a change that didn't commit, and a committed change never silently fails to produce its event — delivery to the publisher is a separate, retried concern. This gives **at-least-once delivery** to downstream systems: consumers should treat delivery as idempotent (the `metadata.uuid` field described below can be used for deduplication).
+Because the outbox write is part of the same transaction as the business change, an event is never recorded for a change that didn't commit, and a committed change never silently fails to produce its event — delivery to the publisher is a separate, retried concern. This gives **at-least-once delivery** to downstream systems: consumers should treat delivery as idempotent. The `metadata.uuid` field described below identifies one delivery attempt, so it deduplicates the same attempt delivered twice; when the engine sends an event again after a failure, the new attempt carries a new `metadata.uuid`.
 
 ## When Publishing Fails
 
-Rows are handed to the publisher in the order they were written. If publishing a row fails, the dispatcher stops the cycle there. The row stays undelivered and is retried first on the next cycle. The rows behind it wait, so they are never delivered out of order. A failure is either an exception thrown by the publisher or a failed `BusinessEventPublishResult` it returns. During an outage of the receiving system, the outbox therefore grows until the system is back, and then drains in order. Each cycle that stops on a row logs `ENGINE-00019`, with the row id and how long it has been waiting.
+Rows are handed to the publisher in the order they were written. If publishing a row fails, the dispatcher stops the cycle there. The row stays undelivered and is retried first on the next cycle. The rows behind it are not marked delivered ahead of it. With the default of one event per publisher call, the dispatcher does not hand them to the publisher in a cycle that ended on a failure. With [several events per publisher call](#several-events-per-publisher-call), the dispatcher marks only the leading successful rows as delivered and retries the remaining rows in outbox order; a receiver may see later rows first and may receive duplicates, including on subsequent retries. A failure is either an exception thrown by the publisher or a failed `BusinessEventPublishResult` it returns. During an outage of the receiving system, the outbox therefore grows until the system is back, and then drains in order. Each cycle that stops on a row logs `ENGINE-00019`, with the row id and how long it has been waiting.
 
-A row the receiving system can never accept therefore holds back every business event behind it, across all processes, until it goes through. This is deliberate. Skipping it automatically would leave consumers with a gap they cannot see, such as a process-instance `end` for an instance whose `start` never arrived. Alert on `ENGINE-00019`, or on the `eximeebpms.business.events.outbox.pending.age.oldest.seconds` gauge of the monitoring extension. Fix the cause, and the outbox drains in order. Skipping a single row is an operator decision, taken knowing that its consumers will miss that event:
+A row the receiving system can never accept therefore holds back every business event behind it, across all processes, until it goes through: later rows are not marked delivered. With several events per publisher call, a publisher may already have delivered later rows from the same call. This is deliberate. Skipping it automatically would leave consumers with a gap they cannot see, such as a process-instance `end` for an instance whose `start` never arrived. Alert on `ENGINE-00019`, or on the `eximeebpms.business.events.outbox.pending.age.oldest.seconds` gauge of the monitoring extension. Fix the cause, and the outbox drains in order. Skipping a single row is an operator decision, taken knowing that its consumers will miss that event:
 
 ```sql
 UPDATE ACT_RU_BUS_EVT_OBX SET PROCESSED_ = true, PROCESSED_DATE_ = CURRENT_TIMESTAMP WHERE ID_ = <row id from ENGINE-00019>;
 ```
 
 `PROCESSED_` is a boolean on PostgreSQL and H2. On Oracle, SQL Server, MySQL/MariaDB and DB2 it is numeric, so use `1` instead of `true` there.
+
+## Several Events per Publisher Call
+
+By default the dispatcher hands one row at a time to the publisher. With `events-per-publish` above `1` (see [Configuration](#configuration)) it hands up to that many rows of a batch to the publisher in one call (`BusinessEventPublisher.publishAll`), so a publisher that supports it sends them in one request. Only the leading rows the publisher reports as published are marked delivered. At the first row that is not, the cycle stops as described above. The dispatcher retries the remaining rows in outbox order in the next cycle, even those the publisher did deliver. A receiver may see later rows first and may receive duplicates, including on subsequent retries. Each attempt carries a new `metadata.uuid`, so a consumer that deduplicates by it applies the resend. A consumer that ignores events older than what it has already applied (for example by timestamp) may still reject the resent older events; check such consumers before raising the value.
+
+The `kafka` publisher sends the rows of one call together. A publisher that does not implement `publishAll` publishes them one by one, stopping at the first failure, exactly as with the default value.
+
+{{< note title="Enterprise Edition only" class="warning" >}}
+`events-per-publish` is available from Enterprise Edition 1.4.5-ee.
+{{< /note >}}
+
+### Enabling It with the Eximee Events Service
+
+With the `rest` publisher of the Eximee platform (`events-eximeebpms-plugin`), keep `events-per-publish` at `1` until all of the following hold on the environment:
+
+1. The engine is 1.4.5-ee or later.
+2. The plugin version sends `POST /api/v2/events/batch`. An older plugin keeps working with a higher value but still sends one event per request.
+3. The events service is a 4.x release that can stop a batch request at the first event that fails before or while it is handed to Kafka (the plugin asks for this in every request), caps its producer's `batch.size` at `max.request.size`, and logs at startup the effective `max.request.size`, `batch.size`, `compression.type` and whether it checks event sizes before sending. The batch endpoint itself first appeared in 4.1263.0, which does none of this. The 3.x line has no batch endpoint: a batching plugin gets `404` there, and the outbox stops on its first row (`ENGINE-00019`).
+4. The plugin's maximum events per request is not above the service's `eximee.events.batch.max-size` (default 500). A larger request is rejected with `400` and holds the outbox.
+5. The service's `max.request.size` is set explicitly (`spring.kafka.properties.max.request.size`) at or below the effective `max.message.bytes` of its topic (`event.topic.all.name`, default `all`). A topic without its own `max.message.bytes` inherits the broker's `message.max.bytes`; `kafka-configs.sh --bootstrap-server <broker> --entity-type topics --entity-name <topic> --describe --all` shows the effective value (add `--command-config <file>` where the cluster needs authentication). For a managed service such as Azure Event Hubs, take the limit from the provider's documentation, which can also prescribe its own maximum for `max.request.size`. Before lowering the value, check your largest events against it: the producer compares an upper estimate of the serialized key, value and headers plus the batch overhead, measured before compression, so the size of the JSON or of the payload is not enough; replay the largest events on a test environment with the target configuration. An event above the limit holds the outbox. On every events service instance, the startup log must show `max.request.size` and `batch.size` at or below the topic's limit and the size check before sending switched on. With compression switched on, the log also says that the limit bounds only the producer: the broker can still refuse a compressed batch.
+6. To lower the topic's `max.message.bytes` later: apply `events-per-publish: 1` to every engine that dispatches business events, restart those engines, and check that `ENGINE-00014` reports `eventsPerPublish=1` on each. Check your largest events against the new limit as in condition 5. Set the new `max.request.size` on every events service instance, restart them, and confirm the startup log on each. Then lower the topic's limit and check its effective value again. Only then raise `events-per-publish` again.
+7. If a consumer ignores events older than what it has already applied (for example by comparing event timestamps), check it first. Take two variable changes of one process, an older and a newer one, and make the older one fail after it was handed to Kafka, so that the newer one is published first. A failure before the hand-over does not test this, because it stops the newer change too. Before the resend, confirm that the consumer shows the newer change and has not applied the older one; if it already shows the older one, Kafka wrote it despite the reported failure, so repeat the check. After the resend, confirm that both values are correct. If they are not, keep the value at `1` for that environment.
 
 {{< note title="Enterprise Edition only" class="warning" >}}
 Retrying a failed `BusinessEventPublishResult` is **Enterprise Edition** behavior. Community Edition 1.4.0 retries only a publisher that *throws*. A failure the publisher *returns* is marked delivered, and that event is not retried. This includes a Kafka broker outage, which the shipped `kafka` publisher reports this way.
@@ -59,9 +82,13 @@ Up to and including 1.4.0 and 1.3.3-ee, `process-instance:start` was written aft
 
 A few events deliberately differ from history:
 
-* `job:fail` is published **once**, when a job has exhausted its retries. History records every failed attempt.
+* `job:fail` is published **once**, when a job has exhausted its retries, and again each time a job that already has none fails (for example when executed manually). History records every failed attempt. It is written in the transaction that records the failure, right before the `incident:create` of the failed-job incident, and its `jobRetries` is `0`.
 * `task-instance:update` is published for every task update as it happens. History records one combined update at the end of the command.
 * Ending a task publishes `identity-link-delete:delete-identity-link` for each of its identity links. History keeps them.
+
+{{< note title="Up to and including 1.4.0 and 1.4.3-ee" class="warning" >}}
+`job:fail` was written in a separate transaction, which needed a second database connection while the failure was being recorded. With the connection pool exhausted, recording the failure was rolled back: the job kept its retries and could be retried again and again without ever reaching an incident. The event's `jobRetries` showed the retries before the last attempt, and the event was kept even when recording the failure was rolled back.
+{{< /note >}}
 
 This order holds within one engine transaction and between transactions that follow one another, such as a process start and a later task completion. Events of different transactions that run concurrently are not ordered relative to each other.
 
@@ -189,6 +216,7 @@ eximeebpms:
       disabled-event-types: []
       dispatch-interval-ms: 5000
       dispatcher-batch-size: 100
+      events-per-publish: 1
       outbox-retention-ms: 604800000   # 7 days
       outbox-cleanup-interval-ms: 3600000  # 1 hour
       publisher-properties:
@@ -204,9 +232,10 @@ eximeebpms:
   <tr><td><code>enabled-event-types</code></td><td><code>*</code></td><td>Allowlist of published event types — see <a href="#limiting-published-event-types">Limiting Published Event Types</a>. Added in 1.4.1-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>disabled-event-types</code></td><td>empty</td><td>Denylist of published event types, applied after <code>enabled-event-types</code> and taking precedence over it. Added in 1.4.1-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>dispatch-interval-ms</code></td><td><code>5000</code></td><td>How often the dispatcher polls the outbox for undelivered events.</td></tr>
-  <tr><td><code>dispatcher-batch-size</code></td><td><code>100</code></td><td>Maximum number of outbox rows read and handed to the publisher per dispatch cycle.</td></tr>
+  <tr><td><code>dispatcher-batch-size</code></td><td><code>100</code></td><td>Maximum number of outbox rows read and handed to the publisher at a time. A dispatch cycle reads batch after batch until the outbox is empty, and each batch commits in its own transaction, so this is also the most an interrupted cycle delivers again.</td></tr>
+  <tr><td><code>events-per-publish</code></td><td><code>1</code></td><td>Maximum number of outbox rows handed to the publisher in one call. <code>1</code> publishes them one by one. A higher value is capped by <code>dispatcher-batch-size</code>; a value below <code>1</code> stops the engine start (<code>ENGINE-00024</code>). See <a href="#several-events-per-publisher-call">Several Events per Publisher Call</a>. Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>outbox-retention-ms</code></td><td><code>604800000</code> (7 days)</td><td>How long delivered outbox rows are kept before cleanup removes them.</td></tr>
-  <tr><td><code>outbox-cleanup-interval-ms</code></td><td><code>3600000</code> (1 hour)</td><td>How often the cleanup job runs.</td></tr>
+  <tr><td><code>outbox-cleanup-interval-ms</code></td><td><code>3600000</code> (1 hour)</td><td>How long the cleanup job waits before its next run once it has removed every expired row. The cleanup deletes at most 1,000 rows per run and, after a full batch, runs again at once. After a long outage that means many consecutive runs; each writes a historic job log entry and, if <code>job</code> events are published, a business event of its own.</td></tr>
   <tr><td><code>publisher-properties</code></td><td>empty</td><td>Publisher-specific properties (see below), passed through to <code>BusinessEventPublisher.init(Map)</code>.</td></tr>
 </table>
 
@@ -326,6 +355,26 @@ Publishes events to an Apache Kafka topic. Enable with `publisher: kafka` and co
   <tr><td><code>kafka.client.*</code></td><td>no</td><td>Passed through verbatim to the underlying Kafka producer, with the <code>kafka.client.</code> prefix stripped (e.g. <code>kafka.client.acks=all</code> becomes producer property <code>acks=all</code>).</td></tr>
 </table>
 
+The publisher sets these producer defaults; a `kafka.client.*` property overrides any of them:
+
+<table class="table desc-table">
+  <tr><th>Producer property</th><th>Default</th></tr>
+  <tr><td><code>acks</code></td><td><code>all</code></td></tr>
+  <tr><td><code>enable.idempotence</code></td><td><code>true</code></td></tr>
+  <tr><td><code>retries</code></td><td><code>2147483647</code></td></tr>
+  <tr><td><code>linger.ms</code></td><td><code>0</code>. Since 1.4.5-ee; before, <code>5</code>.</td></tr>
+  <tr><td><code>compression.type</code></td><td><code>lz4</code></td></tr>
+  <tr><td><code>max.in.flight.requests.per.connection</code></td><td><code>1</code>, so a retried request cannot land after a later one.</td></tr>
+  <tr><td><code>request.timeout.ms</code></td><td>The smaller of <code>25000</code> and <code>kafka.send-timeout-ms</code> minus <code>linger.ms</code>. Since 1.4.5-ee.</td></tr>
+  <tr><td><code>delivery.timeout.ms</code></td><td><code>kafka.send-timeout-ms</code>, or <code>linger.ms</code> plus <code>request.timeout.ms</code> if that is longer. Since 1.4.5-ee; before, the Kafka client's default of 120 seconds.</td></tr>
+</table>
+
+Successive single-event publishes from the dispatcher thread each wait for their acknowledgement, so a `linger.ms` above `0` only delays them: measured for the publisher alone, without the engine's transaction, against one local broker, about 170 single publishes per second with `5` and about 5900 with `0`. On a cluster, throughput depends on network round trips and replication. Events handed over together in one call can still be grouped while the previous request is in flight, in smaller producer batches than with a linger. Set `kafka.client.linger.ms=5` to keep the earlier behaviour.
+
+The aligned defaults shorten the producer's retry window to about the time the publisher waits. Before, the producer kept retrying for the Kafka client's default of 120 seconds, so during a broker outage events the engine had already given up on and sent again could still reach the topic long afterwards. The alignment does not cancel a send when the publisher stops waiting, and an explicit, longer `kafka.client.request.timeout.ms` or `kafka.client.delivery.timeout.ms` lengthens the window again: a single-event publish still gives up after `kafka.send-timeout-ms`. When `kafka.send-timeout-ms` leaves less than one second beyond `linger.ms`, nothing is computed: explicitly set timeouts are kept, the Kafka client defaults apply to the rest, and a warning is logged. An event whose wait ends in a timeout or is interrupted has an unknown outcome: the broker may still have written it.
+
+With `events-per-publish` above `1`, the publisher hands the events of a call to the producer in order without waiting for each acknowledgement, up to the first one it refuses, then waits for them together. Handing over is limited to `kafka.send-timeout-ms`, checked before each event, so it can run over by the time one event waits for Kafka metadata or buffer space (`max.block.ms`); the events not handed over are sent in the next cycle. The wait for the acknowledgements starts after the last event is handed over and lasts `delivery.timeout.ms` plus one second, or `kafka.send-timeout-ms` when the timeouts are not aligned. The first event the producer refuses, for example because it is larger than `max.request.size` or because the topic's metadata did not arrive in time, stops the call: no later event of the call is sent, and the dispatcher sends them again in its next cycle.
+
 # Writing a Custom Publisher
 
 To deliver events somewhere other than Kafka (a webhook, a message broker, a SIEM ingestion endpoint), implement the `BusinessEventPublisher` SPI:
@@ -342,11 +391,17 @@ public interface BusinessEventPublisher extends AutoCloseable {
 
   BusinessEventPublishResult publish(Event event);
 
+  default List<BusinessEventPublishResult> publishAll(List<Event> events) {
+    // publish(...) one by one, stopping at the first event that is not published
+  }
+
   @Override
   default void close() {
   }
 }
 ```
+
+Implement `publishAll` if the target can take several events in one request; it is called when `events-per-publish` is above `1`. Return one result per event, in order. Once you know an event was not published, do not send any later event of the call; return a failed result for each of them without sending, for example `BusinessEventPublishResult.notAttempted()`. The dispatcher sends them again in its next cycle, so a later event sent anyway would reach the target before the failed one and again with the resend. If the target receives the events together and reports each outcome afterwards, return each event's own outcome; the dispatcher marks only the leading successful events as delivered and sends the rest again, in order.
 
 Register the implementation so it's discoverable under its `getName()` value, then set `publisher: <name>` in configuration. `init(Map<String, String>)` receives whatever is configured under `publisher-properties` for that publisher name.
 
@@ -377,3 +432,13 @@ List<BusinessEventOutbox> oldest = pending.listPage(0, 1); // getCreatedDate() g
 ```
 
 `unprocessed()` and `BusinessEventOutbox.getCreatedDate()` are **Enterprise Edition** additions. Community Edition 1.4.0 has neither.
+
+`count()` scans every undelivered event, so it slows down as the backlog grows, and with millions of events it is too slow to poll. To watch the backlog, use `getOutboxBacklog()` instead. It reads only the two ends of the outbox's id index, so its cost does not grow with the backlog. On PostgreSQL it also steps over the index entries of events delivered since the last vacuum:
+
+```java
+BusinessEventOutboxBacklog backlog = processEngine.getBusinessEventService().getOutboxBacklog();
+long upTo = backlog.estimatedPending();               // upper bound, not a count
+Instant oldest = backlog.oldestUnprocessedCreatedDate(); // null when nothing is waiting
+```
+
+`estimatedPending()` is the width of the id range from the oldest undelivered event to the newest event. Ids skipped by rolled-back transactions, or by identity caches the database discards on restart, make it larger than the true count. While business events are disabled, the method returns an empty backlog. `getOutboxBacklog()` is an **Enterprise Edition** addition, not yet in a released version.

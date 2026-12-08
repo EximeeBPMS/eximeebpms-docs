@@ -39,12 +39,43 @@ The `ACT_RU_EXECUTION` table contains all current executions. It includes
 information like the process definition, parent execution, business key, the
 current activity and different metadata about the state of the execution.
 
+Since 1.4.5-ee, `START_TIME_` holds the start time on the process-instance row.
+The engine records it even if history is disabled. Child execution rows keep it
+empty. Older instances get a value when the upgrade finds their start time in
+`ACT_HI_PROCINST`. The `ACT_IDX_EXEC_PDEF_START` index supports listing process
+instances of one definition in start-time order.
+
+- PostgreSQL indexes `(PROC_DEF_ID_, START_TIME_, ID_)` for rows where
+  `PARENT_ID_ IS NULL`.
+- SQL Server indexes `(PROC_DEF_ID_, START_TIME_)` for the same rows and
+  includes `PARENT_ID_` in the index.
+- Db2 indexes `(PROC_DEF_ID_, PARENT_ID_, START_TIME_, ID_)`.
+- MySQL and MariaDB index `(PROC_DEF_ID_, PARENT_ID_, START_TIME_)`.
+
+`ID_` serves as the tie-breaker the engine adds to a start-time sort. On SQL
+Server, MySQL and MariaDB the index carries it implicitly as the clustered
+primary key.
+- Oracle and H2 do not get this index.
+
+On Db2, if an earlier upgrade left `ACT_RU_EXECUTION` in REORG-pending state,
+reorganize the table before applying step 1508 by manual SQL or Liquibase.
+
 
 ## Tasks (`ACT_RU_TASK`)
 
 The `ACT_RU_TASK` table contains all open tasks of all running process
 instances. It includes information like the corresponding process instance,
 execution and also metadata such as creation time, assignee or due date.
+
+The table is indexed on `PARENT_TASK_ID_` (`ACT_IDX_TASK_PARENT_TASK_ID`), because
+completing or deleting any task looks up its subtasks by that column. SQL Server
+has had the index since Camunda 7.21. The other databases get it in 1.4.4-ee:
+an existing schema gets it from the patch script
+`$DATABASENAME_engine_1.4_patch_1.4.3_to_1.4.4.sql` or the Liquibase changelog.
+On SQL Server the patch script only writes the schema log. On PostgreSQL and
+Oracle, creating the index blocks writes to `ACT_RU_TASK` until it is built,
+which takes longer the more open tasks there are, so apply the patch when task
+traffic is low.
 
 
 ## Variables (`ACT_RU_VARIABLE`)
@@ -111,6 +142,8 @@ The `ACT_RU_BUS_EVT_OBX` table backs [Business Events]({{< ref "/user-guide/proc
 
 There is no foreign key relationship from `ACT_RU_BUS_EVT_OBX` to the core runtime tables — by design, the outbox must survive the deletion of the process instance or task it describes. Delivered rows are removed automatically past their retention period; see [Business Events — Configuration]({{< ref "/user-guide/process-engine/business-events.md" >}}#configuration).
 
+The table is indexed on `PROC_INST_ID_` and `TASK_ID_`, so deleting a process instance's or a standalone task's events does not scan it, and on its undelivered rows (`ACT_IDX_BEO_UNPROCESSED`), which the dispatcher reads in `ID_` order. The `TASK_ID_` index was added in 1.4.2-ee; an existing schema gets it from the patch script `$DATABASENAME_engine_1.4_patch_1.4.1_to_1.4.2_1.sql`, which Liquibase skips when the table does not exist.
+
 ## Script Violation Log (ACT_RU_SCRIPT_VIOLATION)
 
 The `ACT_RU_SCRIPT_VIOLATION` table stores violation events recorded by [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}}). A row is inserted each time a script triggers a security rule while Script Guard is in `ENFORCE` or `AUDIT` mode. This table is available from EximeeBPMS 1.3.0.
@@ -130,6 +163,16 @@ The `ACT_RU_SCRIPT_VIOLATION` table stores violation events recorded by [Script 
 
 Older records can be purged automatically by setting `retention-days` in the [Script Guard configuration]({{< ref "/user-guide/process-engine/script-guard.md#configuration" >}}).
 
+The table is indexed on `TIMESTAMP_`, so that cleanup finds expired rows without scanning it. The index was added in 1.4.2-ee; an existing schema gets it from the patch script `$DATABASENAME_engine_1.4_patch_1.4.1_to_1.4.2_2.sql`, which Liquibase skips when the table does not exist.
+
+{{< note title="Schemas installed from the SQL distribution, 1.2.19-ee to 1.4.1-ee" class="warning" >}}
+The engine create script in `eximeebpms-sql-scripts` of these versions does not create `ACT_RU_SCRIPT_VIOLATION`. In Script Guard's `AUDIT` mode, an operation whose script triggers a rule then fails instead of recording the violation. Start the engine once with `databaseSchemaUpdate` set to `true` and Script Guard not `DISABLED`, which creates the missing table with its index, then skip the `_2` patch script.
+{{< /note >}}
+
+When you apply the patch scripts by hand, skip one whose table does not exist: the engine creates `ACT_RU_BUS_EVT_OBX` only with business events enabled and `ACT_RU_SCRIPT_VIOLATION` only when Script Guard is not `DISABLED`, each with its index. On MySQL and MariaDB, `_2` also changes `ACT_RU_SCRIPT_VIOLATION.TIMESTAMP_` from `timestamp(3)` to `datetime(3)`. This rewrites the table, blocking violation writes while it runs, and stores each value in the session time zone, so run it with the time zone the engine's connections use.
+
+The patch script `$DATABASENAME_engine_1.4_patch_1.4.3_to_1.4.4_2.sql` belongs to the change that stores dates in UTC ([Database Time Zone: Migrating Dates to UTC]({{< ref "/update/database-time-zone.md" >}})). On MySQL and MariaDB it changes six history columns from `timestamp` to `datetime`: `ACT_HI_IDENTITYLINK.TIMESTAMP_`, `ACT_HI_OP_LOG.TIMESTAMP_`, `ACT_HI_INCIDENT.CREATE_TIME_` and `END_TIME_`, `ACT_HI_EXT_TASK_LOG.TIMESTAMP_` and `ACT_HI_ADHOC_TURN.TIMESTAMP_`. A `timestamp` column is read and written in the session time zone and rejects the UTC hour that does not exist locally at the start of daylight saving time. The change rewrites those tables, blocking history writes while it runs, so run it with the time zone the engine's connections use. On the other databases the script only records the schema version. Liquibase skips it when the history tables do not exist.
+
 # Entity Relationship Diagrams
 
 {{< note title="" class="info" >}}
@@ -143,7 +186,9 @@ Older records can be purged automatically by setting `retention-days` in the [Sc
 The following Entity Relationship Diagrams visualize the database tables and their explicit foreign key constraints, grouped by Engine with focus on BPMN, Engine with focus on DMN, the Engine History and the Identity. Please note that the diagrams do not visualize implicit connections between the tables.
 
 {{< note title="" class="info" >}}
-The Community and Enterprise editions declare the same schema, so one set of diagrams covers both. Separate Enterprise Edition diagrams were published until 1.4.0, when business events moved into the Community Edition and the last difference between the two disappeared.
+These diagrams describe **Enterprise engine 1.4.3-ee**. Its ad-hoc turn-history
+and model-usage tables are Enterprise-only additions to the shared baseline.
+For Community Edition 1.4.0, use that version’s schema reference and diagrams.
 {{< /note >}}
 
 These diagrams are generated from the engine's own schema definition rather than drawn by hand, so they describe the tables and foreign keys a release actually creates.
@@ -168,3 +213,18 @@ To allow different configurations and to keep the tables more flexible, the hist
 ## Identity
 
 {{< img src="../../img/erd_identity.svg" title="Identity Tables" >}}
+
+## Replaced ad-hoc turn usage reports
+
+`ACT_HI_ADHOC_USAGE` stores one immutable model-usage report per worker attempt of
+a REPLACED turn. `ID_` is its idempotency key and `TURN_ID_` references
+`ACT_HI_ADHOC_TURN` by convention; there are no foreign keys in history. Reports
+also carry `PROC_INST_ID_`, `ROOT_PROC_INST_ID_` and `REMOVAL_TIME_` with indexes
+for history deletion and retention updates. The engine deletes reports explicitly
+after their parent turns; bounded retention cleanup only removes eligible reports
+whose turn is gone. Reporting locks the parent and copies its current retention
+metadata. When a turn has more reports than one cleanup batch can remove,
+subsequent batches drain the remainder. A late report cannot recreate usage
+after its parent turn has been removed. Model calls and nullable input/output token counts are summed into the
+parent turn. The table is included in fresh history schemas and the released
+1.4.2-to-1.4.3 upgrade for every supported database.
