@@ -32,6 +32,7 @@ menu:
   The 1.4.5-ee migration [fills it from history]({{< ref "/installation/database-schema-migration.md" >}}#runtime-process-instance-start-time)
   for existing instances when history is available.
 - Run serves `/actuator/prometheus` without a login when `eximeebpms.bpm.run.auth.enabled` is `false` (the default; `production.yml` sets `true`), including with `--webapps` only, where the endpoint is enabled. 1.4.3-ee and 1.4.4-ee always required a login. With `true`, which also requires HTTP Basic authentication for the REST API, metrics still require a login and group `metricsreader` or engine administrator privileges. Web application login requirements are unchanged. Other Actuator endpoints except `health` still require an engine administrator. See [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#http-export-and-authentication" >}}).
+- Deleting, retrying (also asynchronously), executing, suspending or activating the seed, execution and monitor jobs of a batch, changing their priority or due date, and retrying, suspending, activating or changing the priority of their job definitions require **Update** on the batch, as suspending the batch does; before, any authenticated user could. Grant **Update** on the Batch Resource to whoever manages batch jobs. See [Security Notice EXBPMS-22](/security/notices/#notice-exbpms-22) and [Authorization Service]({{< ref "/user-guide/process-engine/authorization-service.md#read-update-create-delete" >}}).
 
 ## 1.4.4-ee {#144-ee}
 

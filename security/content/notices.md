@@ -15,6 +15,30 @@ for our reporting process and disclosure timeline.
 
 ## EximeeBPMS notices
 
+## Notice EXBPMS-22
+
+**Publication Date:** December 8, 2026
+
+**Product affected:** The EximeeBPMS engine with authorization enabled, through the Java API and the REST API (`/job` and `/job-definition`).
+
+**Impact:**
+
+The jobs a batch runs (its seed, execution and monitor jobs) and their job definitions have no process definition, and the engine checked no permission for operations on them. Any authenticated user could, without any permission on the batch:
+
+- delete a batch's jobs, so that the batch never completes its work,
+- retry or execute its jobs, also by creating an asynchronous retry batch with only a "create batch" permission,
+- suspend or activate its jobs or job definitions, or change their priority or due date.
+
+**Affected versions:**
+
+All EximeeBPMS Enterprise Edition releases up to and including 1.4.4-ee, and Community Edition releases up to and including 1.4.1.
+
+**Solution:**
+
+Fixed in EximeeBPMS Enterprise Edition **1.4.5-ee**, pending release: these operations require **Update** on the batch (Batch Resource, the batch id or `*`), as suspending the batch does. Grant it to the users and groups that manage batches' jobs. Pending in the next Community Edition release. On an affected version, allow only trusted users to reach the `job` and `job-definition` resources of the REST API, both under `/engine-rest` and under the web applications' `/api/engine` path, for example at a reverse proxy.
+
+---
+
 ## Notice EXBPMS-21
 
 **Publication Date:** November 20, 2026
