@@ -129,11 +129,7 @@ To start, we will grant the group access to Tasklist (also see [Application Spec
 
 {{< img src="../img/admin_proc_def_acc_read_create_inst_access.png" title="Instance Access" >}}
 
-Next, we grant the *accounting* group the `READ` and `CREATE_INSTANCE` permission for the *invoice* process to be able to see the process definition and create instances in Tasklist.
-
-{{< img src="../img/admin_proc_inst_acc_create.png" title="Create Access" >}}
-
-After that, we grant the `CREATE` permission for process instances. The `CREATE` permission is necessary for the group to be able to create new process instances. The resource id references the generated process instance ids, therefore we use the asterisk, because we can't know the generated id in advance.
+Next, we grant the *accounting* group the `READ` and `CREATE_INSTANCE` permission for the *invoice* process to be able to see the process definition and create instances in Tasklist. No permission on process instances is needed to start one: `CREATE_INSTANCE` on the process definition is enough, and Admin no longer offers `CREATE` for process instances (see [Starting a process instance]({{< ref "/user-guide/process-engine/authorization-service.md#start-process-instance" >}})).
 
 Now that we know how to start a process, we may want to restrict permissions to certain running processes.
 

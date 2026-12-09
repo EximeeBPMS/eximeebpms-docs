@@ -180,12 +180,12 @@ The following resources are available:
     <td>User Id</td>
   </tr>
   <tr>
-    <td>Report</td>
+    <td>Report (deprecated, <a href="#unchecked-resources">not checked</a>)</td>
     <td>15</td>
     <td>Report Id</td>
   </tr>
   <tr>
-    <td>Dashboard</td>
+    <td>Dashboard (deprecated, <a href="#unchecked-resources">not checked</a>)</td>
     <td>16</td>
     <td>Dashboard Id</td>
   </tr>
@@ -306,6 +306,27 @@ To let `mary` read instance `501`, grant **Read** on the process instance `501`.
 
 Authorizations that name the right resource keep their effect: **Read Instance** on the key `invoice`, **Read** on the process instance `501`, and every authorization on `*`. The same pairing of resource id and resource type applies to tasks, variables and the history of process instances.
 
+### Starting a process instance: Create Instance on the definition {#start-process-instance}
+
+When the engine enforces the permission to create the instance at a process start, it checks only **Create Instance** on the process definition key or `*`. It enforces it when authorization is enabled, a user is authenticated, authorization checks are on for the call (code in a delegate runs without them by default) and `CREATE_INSTANCE` is not in `disabledPermissions`. This is the check of every operation that starts one on a user's behalf: by key or id, at chosen activities, by submitting a start form, by a message, a signal or a conditional start event, and for each instance a synchronous restart creates. A running process that starts an instance itself, for example by a call activity or a thrown signal, does so without this check. Only this check changed; the other checks of these operations are as before, for example which conditional start events an evaluation considers, or the further permissions of a restart of process instances. **Create** on the Process Instance resource is not checked when a user starts an instance: it is neither required nor able to stop that check. To keep a user or group from starting a process, make sure the engine does not grant them **Create Instance** on its key: grants can come from the user, the user's groups or global authorizations, on the key or `*`, and a revoke only takes effect where no grant wins over it ([Authorization Precedence](#authorization-precedence), [revoke checks](#check-revoke-authorizations)). The procedure below shows how to verify it.
+
+**Changed in the next 1.4 EE release.** Earlier versions also required **Create** on the Process Instance resource with the resource id `*`. A user who holds **Create Instance** on a process definition can now create its instances even without that permission, whether it was never granted or revoked; review who holds **Create Instance** before upgrading, since only the revoke case is logged. If you used a revoke of **Create** on Process Instance `*` to stop starts, its **Create** is no longer checked; with authorization enabled, the engine start logs one warning, `ENGINE-03191`, with the number of such revokes and up to 20 of them (authorization id, resource type, resource id). This query lists them all (resource type 8 is Process Instance, permission 8 is **Create**; a revoke stores the permissions it keeps, so a revoked permission is a cleared bit):
+
+```sql
+SELECT A.ID_, A.USER_ID_, A.GROUP_ID_, A.PERMS_
+FROM ACT_RU_AUTHORIZATION A
+WHERE A.TYPE_ = 2 AND A.RESOURCE_TYPE_ = 8 AND A.RESOURCE_ID_ = '*'
+  AND BITAND(A.PERMS_, 8) <> 8
+```
+
+`BITAND(A.PERMS_, 8)` is the Oracle, DB2 and H2 form; on PostgreSQL, MySQL, MariaDB and SQL Server write `(A.PERMS_ & 8)`. Use the table prefix of your database if you configured one. First make sure the engine checks **Create Instance**: authorization must be enabled (`authorizationEnabled`) and checks must be on for the calls that start the process (code in a delegate runs without them by default), and if the configuration option `disabledPermissions` contains `CREATE_INSTANCE`, the engine does not check it, so no grant or revoke of it can stop a start (other checks, such as the tenant check, still apply) until you remove it from there. Then, for each listed revoke, take **Create Instance** on the process definitions its users must not start away from them: remove the grants that give it to them (their own, those of their groups or global ones, on the key or `*`), or add revokes of **Create Instance** that win over those grants according to [Authorization Precedence](#authorization-precedence) and the [revoke check](#check-revoke-authorizations) mode. Then check for each user concerned that the engine no longer grants it: call `AuthorizationService#isUserAuthorized` with the user id, the user's groups, **Create Instance**, the Process Definition resource and the process definition key, and expect `false`; then check that the path the user normally takes (REST, a webapp or your own code) no longer lets the user start the process: a request that reaches the start fails for lack of **Create Instance**, and the Tasklist no longer offers the process. Do both, since `isUserAuthorized` checks the permission only, not whether that path enforces it. Leave the listed revoke in place: its **Create** is no longer checked when a user starts an instance, but it can still revoke other permissions on process instances, such as **Read**, **Update** or **Delete** (a revoke of **All** keeps none), and with the revoke check mode `auto` its existence is one of the reasons revokes are checked for its user at all, so deleting it can change other permissions of that user. Grants of **Create** on Process Instance can stay; a user's start does not check them.
+
+### Resource types the engine does not check {#unchecked-resources}
+
+**Report**, **Dashboard** and **Optimize** come from products EximeeBPMS does not ship. No operation of the engine checks a permission on them, so authorizations on them grant or deny nothing on these resource types; they are still stored, and `isUserAuthorized` and `GET /authentication/me/permissions` (when the type is requested) still report them. A revoke on them still counts like any revoke when the [revoke check](#check-revoke-authorizations) mode `auto` decides whether revokes are checked for its user, so deleting one can change that user's other permissions. They are deprecated and kept only so that existing authorizations and API calls naming them stay valid. Since the next 1.4 EE release, the administrator setups (the [`eximeebpms-admin` group](#the-eximeebpms-admin-group) and the [Administrator Authorization Plugin](#the-administrator-authorization-plugin)) no longer grant them, and `GET /authentication/me/permissions` leaves them out unless they are requested.
+
+**Process Instance** and **Historic Process Instance** authorizations name a single instance or `*`. They are managed through the REST API (`POST /authorization/create`), the Java API or the legacy Admin, not through the Cockpit, whose authorization screens grant permissions on the process definition key instead (**Read Instance**, **Update Instance**, **Read History** and so on). Historic Process Instance authorizations take effect only with [historic instance permissions](#historic-instance-permissions) enabled.
+
 
 ## Authorization Type
 
@@ -377,7 +398,7 @@ A user interface that disables the operations a user is not allowed to run can a
   "authorizationEnabled": true,
   "admin": false,
   "disabledPermissions": [],
-  "omittedResourceTypes": ["HISTORIC_PROCESS_INSTANCE", "HISTORIC_TASK", "PROCESS_INSTANCE", "TASK"],
+  "omittedResourceTypes": ["DASHBOARD", "HISTORIC_PROCESS_INSTANCE", "HISTORIC_TASK", "OPTIMIZE", "PROCESS_INSTANCE", "REPORT", "TASK"],
   "resources": {
     "BATCH": { "*": ["CREATE_BATCH_DELETE_RUNNING_PROCESS_INSTANCES"] },
     "PROCESS_DEFINITION": {
@@ -395,11 +416,11 @@ The permissions are evaluated from the user's own authorizations, those of the u
 * `disabledPermissions` (configuration option `disabledPermissions`) contains it, or
 * the row of the resource id contains it; a resource id without a row of its own uses the row `*`.
 
-A check without a resource id, such as creating a user, group, tenant, authorization, filter, deployment, task, process instance or batch, uses the row `*`; the engine checks it only against authorizations on `*`, so the row of another resource id says nothing about it. For example, a revoke of `CREATE` on the user id `x` appears in the row `x`, but does not stop the user from creating the user `x`. Starting a process instance also needs `CREATE_INSTANCE` on the process definition, checked on the row of its key. Creating a group or tenant membership is checked on the row of the group or tenant id.
+A check without a resource id, such as creating a user, group, tenant, authorization, filter, deployment, task or batch, uses the row `*`; the engine checks it only against authorizations on `*`, so the row of another resource id says nothing about it. For example, a revoke of `CREATE` on the user id `x` appears in the row `x`, but does not stop the user from creating the user `x`. Where the engine enforces the permission to create a process instance at a start, it checks only `CREATE_INSTANCE` on the process definition, on the row of its key; `CREATE` on `PROCESS_INSTANCE` is not checked when a user starts an instance ([Starting a process instance](#start-process-instance)). Creating a group or tenant membership is checked on the row of the group or tenant id.
 
 On the `BATCH` resource type, a row contains a "Create Batch …" permission such as `CREATE_BATCH_MIGRATE_PROCESS_INSTANCES` when the user can create a batch of that type. The engine checks that permission and then `CREATE`, and the first of them that a grant or a revoke decides wins (see [Additional Batch Permissions](#additional-batch-permissions)). So `CREATE` lets the user create every type of batch except the types whose permission a revoke takes away; with revoke checks, a global authorization on `*` without the type's permission takes it away too. A disabled one of the two permissions is not checked. For the "Create Batch …" permissions the row is the answer also when `disabledPermissions` contains them. A new batch has no id, so every row of `BATCH` gives the answer of the row `*` for them. Some batches need further permissions on other resources, for example a migration batch on the process definitions.
 
-A resource type that is not listed has no permission, unless `omittedResourceTypes` names it: those resource types were not evaluated, and the answer says nothing about them. Without `resourceType`, the answer leaves out `TASK`, `PROCESS_INSTANCE`, `HISTORIC_TASK` and `HISTORIC_PROCESS_INSTANCE`, whose authorizations can name every single task or process instance (the engine creates one for each candidate group of a task, for example); a client that needs them requests them with `resourceType`. `HISTORIC_TASK` and `HISTORIC_PROCESS_INSTANCE` are left out also when requested unless [historic instance permissions](#historic-instance-permissions) are enabled, since the engine does not check them otherwise.
+A resource type that is not listed has no permission, unless `omittedResourceTypes` names it: those resource types were not evaluated, and the answer says nothing about them. Without `resourceType`, the answer leaves out `TASK`, `PROCESS_INSTANCE`, `HISTORIC_TASK` and `HISTORIC_PROCESS_INSTANCE`, whose authorizations can name every single task or process instance (the engine creates one for each candidate group of a task, for example), and the deprecated `REPORT`, `DASHBOARD` and `OPTIMIZE`, which the engine does not check ([Resource types the engine does not check](#unchecked-resources)); a client that needs them requests them with `resourceType`. `HISTORIC_TASK` and `HISTORIC_PROCESS_INSTANCE` are left out also when requested unless [historic instance permissions](#historic-instance-permissions) are enabled, since the engine does not check them otherwise. With authorization disabled, `omittedResourceTypes` is empty.
 
 The answer covers authorizations only. An operation on data of a tenant the user is not a member of is refused by the engine's [tenant check]({{< ref "/user-guide/process-engine/multi-tenancy.md" >}}) whatever the permissions.
 
@@ -409,7 +430,7 @@ The rows name the resource ids of the authorizations of the user, the user's gro
 
 `admin` tells whether the user is an administrator (`adminUsers` or `adminGroups`): the engine allows some operations, such as history cleanup, to administrators without a permission, but grants them no permission on resources.
 
-An application embedding the engine gets the same answers from the Java API for the user set with `IdentityService#setAuthentication`: `IdentityService#getCurrentUser()` returns the user's own record (`null` without one) and `AuthorizationService#getCurrentUserPermissions(Resource...)` the permissions, of the given resource types or, without arguments, of all except those listed in `omittedResourceTypes`. Both throw a `ProcessEngineException` when no user is authenticated.
+An application embedding the engine gets the same answers from the Java API for the user set with `IdentityService#setAuthentication`: `IdentityService#getCurrentUser()` returns the user's own record (`null` without one) and `AuthorizationService#getCurrentUserPermissions(Resource...)` the permissions, of the given resource types or, without arguments, of all except those listed in `omittedResourceTypes`; with authorization disabled, both `resources` and `omittedResourceTypes` are empty. Both throw a `ProcessEngineException` when no user is authenticated.
 
 The answer tells which permissions pass; which permissions an operation needs is described in the following sections. The engine still checks every operation, so a client must handle a rejected one.
 
@@ -735,19 +756,14 @@ In Addition to **Update**, **Read** and **Delete**, the following permissions ar
 * Delete History
 * Update History
 
-The **Create Instance** permission is required to start new process instances.
-
-{{< note title="Start new process instance" class="info" >}}
-  To perform that action, the user also needs to have **Create** permission on the process instance resource.
-
-{{< /note >}}
+Where the engine enforces the permission to create a process instance at a start ([Starting a process instance](#start-process-instance) lists when), **Create Instance** is the only permission it checks for creating the instance. Instances started by the running process itself, such as by a call activity or a signal thrown in a process, are not checked ([Starting a process instance](#start-process-instance)).
 
 GRANT and REVOKE authorizations with **Retry Job**, **Suspend**, **Suspend Instance**, **Update Instance Variable**, and **Update Task Variable** permissions precede over **Update**.
 Keep in mind that user who is allowed to perform variable updates could trigger other changes in the process by updating a variable. For example, successful evaluation of conditional event related to this variable.
 
 ## Additional Process Instance Permissions
 
-In addition to **Create**, **Read**, **Update**, and **Delete**, the following permissions are available on the Process Instance Resource:
+In addition to **Read**, **Update**, and **Delete**, the following permissions are available on the Process Instance Resource (**Create** is accepted as well, but is not checked when a user starts an instance, see [Starting a process instance](#start-process-instance)):
 
 * Retry Job
 * Suspend
@@ -1041,13 +1057,13 @@ The following table gives an overview of the features that the system permission
 
 # Administrators
 
-EximeeBPMS has no explicit concept of "administrator" beyond it being a user who has been granted all authorizations on all resources.
+A user is an administrator when the engine configuration lists the user or one of the user's groups as an administrator (`adminUsers`, `adminGroups`; engine initialization adds the group `eximeebpms-admin`). The administrator setups below make the user or group one and grant it **All** on `*` (the plugin only when authorization is enabled) for every built-in resource type except the deprecated **Report**, **Dashboard** and **Optimize** on which it has no authorization on `*` yet (an existing partial grant or revoke is left as it is) ([Resource types the engine does not check](#unchecked-resources)).
 
 ## The "eximeebpms-admin" Group
 
-When downloading the EximeeBPMS distribution, the invoice example application creates a group with id `eximeebpms-admin` and grants all authorizations on all resources to this group.
+When downloading the EximeeBPMS distribution, the invoice example application creates a group with id `eximeebpms-admin` and grants it all authorizations on each built-in resource type except the deprecated Report, Dashboard and Optimize where it has no authorization on `*` yet.
 
-In absense of the demo application, this task is performed by the [EximeeBPMS Admin Web Application]({{< ref "/webapps/admin/user-management.md#initial-user-setup" >}}). If the EximeeBPMS webapplication is started for the first time and no user exists in the database, it asks you to perform the "initial setup". In this process, the `eximeebpms-admin` group is created and granted all permissions on all resources. 
+In absense of the demo application, this task is performed by the [EximeeBPMS Admin Web Application]({{< ref "/webapps/admin/user-management.md#initial-user-setup" >}}). If the EximeeBPMS webapplication is started for the first time and no user exists in the database, it asks you to perform the "initial setup". In this process, the `eximeebpms-admin` group is created and granted all permissions on each built-in resource type except the deprecated Report, Dashboard and Optimize where it has no authorization on `*` yet.
 
 {{< note title="LDAP" class="info" >}}
 The group "eximeebpms-admin" is not created when using LDAP (since LDAP is only accessed in a read-only way). Also see the below section on the administrator authorization plugin.
@@ -1055,7 +1071,7 @@ The group "eximeebpms-admin" is not created when using LDAP (since LDAP is only 
 
 ## The Administrator Authorization Plugin
 
-The administrator authorization plugin is a process engine plugin with the following functionality: when the process engine is started, it grants administrative access to a configured group or user. Effectively this means that it grants all permissions on all resources to the configured group or user.
+The administrator authorization plugin is a process engine plugin with the following functionality: when the process engine is started, it grants administrative access to a configured group or user. Effectively this means that, when authorization is enabled, it grants all permissions to the configured group or user on each built-in resource type except the deprecated Report, Dashboard and Optimize where they have no authorization on `*` yet.
 
 Usually this is used to bootstrap an LDAP installation: granting administrative access to an initial user who can then log in to Admin and configure additional authorizations using the UI.
 
@@ -1075,7 +1091,7 @@ The following is an example of how to configure the administrator authorization 
 </process-engine>
 ```
 
-The plugin will make sure that administrator authorizations (ALL permissions) are granted on all resources whenever the process engine is started.
+Whenever the process engine is started with authorization enabled, the plugin grants ALL permissions on `*` to the user or group on each built-in resource type except the deprecated Report, Dashboard and Optimize on which it has no authorization on `*` yet; an existing authorization of any kind there (also a partial grant or a revoke) is left as it is.
 
 {{< note title="" class="info" >}}
   It is not necessary to configure all LDAP users and groups which should have administrator authorization. It is usually enough to configure a single user and use that user to log into the webapplication and create additional authorizations using the User Interface.
@@ -1090,11 +1106,11 @@ Complete list of configuration properties:
   </tr>
   <tr>
     <td><code>administratorUserName</code></td>
-    <td>The name of the administrator user. If this name is set to a non-null and non-empty value, the plugin will create user-level Administrator authorizations on all built-in resources.</td>
+    <td>The name of the administrator user. If this name is set to a non-null and non-empty value, the plugin will create user-level Administrator authorizations on all built-in resource types except the deprecated Report, Dashboard and Optimize, when authorization is enabled and the user has no authorization on <code>*</code> of that type yet.</td>
   </tr>
   <tr>
     <td><code>administratorGroupName</code></td>
-    <td>The name of the administrator group. If this name is set to a non-null and non-empty value, the plugin will create group-level Administrator authorizations on all built-in resources.</td>
+    <td>The name of the administrator group. If this name is set to a non-null and non-empty value, the plugin will create group-level Administrator authorizations on all built-in resource types except the deprecated Report, Dashboard and Optimize, when authorization is enabled and the group has no authorization on <code>*</code> of that type yet.</td>
   </tr>
 </table>
 
@@ -1160,26 +1176,18 @@ As a result, the given user or group will have permission to **Read** the refere
 Another possible example would be to restrict the group of persons who are allowed to start a specific process:
 
 ```java
-//we need to authorizations, one to access the process definition and another one to create process instances
+//one authorization is enough: Create Instance on the process definition
 Authorization authProcessDefinition = authorizationService.createNewAuthorization(AUTH_TYPE_GRANT);
-Authorization authProcessInstance = authorizationService.createNewAuthorization(AUTH_TYPE_GRANT);
 
 authProcessDefinition.setUserId("johnny");
-authProcessInstance.setUserId("johnny");
 
 authProcessDefinition.setResource(Resources.PROCESS_DEFINITION);
-authProcessInstance.setResource(Resources.PROCESS_INSTANCE);
 //the resource id for a process definition is the process definition key
 authProcessDefinition.setResourceId("invoice");
-//asterisk to allow the start of a process instance
-authProcessInstance.setResourceId("*")
 // allow the user to create instances of this process definition
 authProcessDefinition.addPermission(Permissions.CREATE_INSTANCE);
-// and to create processes
-authProcessInstance.addPermission(Permissions.CREATE);
 
 authorizationService.saveAuthorization(authProcessDefinition);
-authorizationService.saveAuthorization(authProcessInstance);
 ```
 # EximeeBPMS Admin Webapp
 
