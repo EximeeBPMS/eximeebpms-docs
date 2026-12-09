@@ -41,6 +41,20 @@ UPDATE ACT_RU_BUS_EVT_OBX SET PROCESSED_ = true, PROCESSED_DATE_ = CURRENT_TIMES
 
 `PROCESSED_` is a boolean on PostgreSQL and H2. On Oracle, SQL Server, MySQL/MariaDB and DB2 it is numeric, so use `1` instead of `true` there.
 
+## Backoff After Repeated Failures
+
+While the same row keeps failing, the dispatcher waits longer before each retry. After each cycle that fails, or whose transaction rolls back, without delivering a row, the delay the next cycle is scheduled with doubles, starting from `dispatch-interval-ms` and stopping at `dispatch-max-backoff-ms` (see [Configuration](#configuration)). With the defaults the scheduled delays are 10, 20, 40, 80 and 160 seconds, then 300 seconds after each further failed cycle: nominally about 290 attempts a day instead of about 17,000 with the fixed scheduled delay of `dispatch-interval-ms` before 1.4.5-ee. The first cycle that delivers a row, or finds nothing to deliver, returns to `dispatch-interval-ms`. A cycle that delivers nothing because the outbox is locked by another engine's dispatcher schedules the next cycle with the base `dispatch-interval-ms` and preserves the current failure streak.
+
+The dispatcher cannot tell a row that will never be accepted from an outage of the receiving system, so it also backs off during an outage. With the backoff on, the scheduled delay before the next attempt is at most `dispatch-max-backoff-ms`, so once the receiving system is back the next attempt can still be that far away, and the cycle itself and the scheduler add their own time. Lower the value where that matters more than the retry load; a value at or below `dispatch-interval-ms` turns the backoff off, and the scheduled delay is then always `dispatch-interval-ms`.
+
+The failure that stops a cycle still logs `ENGINE-00019` (when a call with several events fails as a whole, once, for the first row of the call), and an unexpected failure of a cycle logs `ENGINE-00017`. While backing off, the dispatcher also logs `ENGINE-00025` (WARN) with the number of failed cycles in a row and the scheduled delay before the next attempt, and `ENGINE-00026` (INFO) when a cycle ends the streak: the row went through, or the outbox was found empty, for example after an operator skipped the row. Stopping the engine does not wait for a pending delay.
+
+The `eximeebpms.business.events.dispatch.last.activity.age.seconds` gauge of the monitoring extension grows while the dispatcher waits. Base alert thresholds on it on the larger of `dispatch-interval-ms` and `dispatch-max-backoff-ms`, plus room for a batch's duration and scheduling latency. Rolled-back batches do not refresh it, so while cycle after cycle rolls back it keeps growing across all of them.
+
+{{< note title="Enterprise Edition only" class="warning" >}}
+The backoff and `dispatch-max-backoff-ms` are available from Enterprise Edition 1.4.5-ee. Earlier releases use a fixed scheduled delay of `dispatch-interval-ms` after each cycle.
+{{< /note >}}
+
 ## Several Events per Publisher Call
 
 By default the dispatcher hands one row at a time to the publisher. With `events-per-publish` above `1` (see [Configuration](#configuration)) it hands up to that many rows of a batch to the publisher in one call (`BusinessEventPublisher.publishAll`), so a publisher that supports it sends them in one request. Only the leading rows the publisher reports as published are marked delivered. At the first row that is not, the cycle stops as described above. The dispatcher retries the remaining rows in outbox order in the next cycle, even those the publisher did deliver. A receiver may see later rows first and may receive duplicates, including on subsequent retries. Each attempt carries a new `metadata.uuid`, so a consumer that deduplicates by it applies the resend. A consumer that ignores events older than what it has already applied (for example by timestamp) may still reject the resent older events; check such consumers before raising the value.
@@ -215,6 +229,7 @@ eximeebpms:
       enabled-event-types: "*"
       disabled-event-types: []
       dispatch-interval-ms: 5000
+      dispatch-max-backoff-ms: 300000  # 5 minutes
       dispatcher-batch-size: 100
       events-per-publish: 1
       outbox-retention-ms: 604800000   # 7 days
@@ -231,7 +246,8 @@ eximeebpms:
   <tr><td><code>prefix</code></td><td><code>bpms</code></td><td>Prefix prepended to every business event's fully-qualified type, i.e. the <code>&lt;prefix&gt;</code> in <code>&lt;prefix&gt;:&lt;entity&gt;:&lt;event&gt;</code>. Added in <a href="{{< ref "/release-notes/release-notes-1.3-ee.md" >}}#131-ee">1.3.1-ee</a>. Does not affect the envelope's <code>metadata.origin</code> field, which is always <code>"bpms"</code> — see <a href="#event-envelope">Event Envelope</a>.</td></tr>
   <tr><td><code>enabled-event-types</code></td><td><code>*</code></td><td>Allowlist of published event types — see <a href="#limiting-published-event-types">Limiting Published Event Types</a>. Added in 1.4.1-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>disabled-event-types</code></td><td>empty</td><td>Denylist of published event types, applied after <code>enabled-event-types</code> and taking precedence over it. Added in 1.4.1-ee, <strong>Enterprise Edition only</strong>.</td></tr>
-  <tr><td><code>dispatch-interval-ms</code></td><td><code>5000</code></td><td>How often the dispatcher polls the outbox for undelivered events.</td></tr>
+  <tr><td><code>dispatch-interval-ms</code></td><td><code>5000</code></td><td>Base scheduled delay after a dispatcher cycle finishes before the next cycle polls the outbox for undelivered events; scheduling latency can add time. When business events are enabled, a value of 0 or below stops the engine start from 1.4.5-ee (<code>ENGINE-00028</code>); earlier releases failed later in the start with an <code>IllegalArgumentException</code>.</td></tr>
+  <tr><td><code>dispatch-max-backoff-ms</code></td><td><code>300000</code> (5 minutes)</td><td>Cap on the scheduled wait between dispatcher cycles while a row keeps failing; the wait doubles from <code>dispatch-interval-ms</code> after each failed cycle, and the running batch and scheduling latency can add time. A value at or below <code>dispatch-interval-ms</code> turns the backoff off, and the scheduled delay then stays at <code>dispatch-interval-ms</code>; a negative value stops the engine start (<code>ENGINE-00027</code>). See <a href="#backoff-after-repeated-failures">Backoff After Repeated Failures</a>. Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>dispatcher-batch-size</code></td><td><code>100</code></td><td>Maximum number of outbox rows read and handed to the publisher at a time. A dispatch cycle reads batch after batch until the outbox is empty, and each batch commits in its own transaction, so this is also the most an interrupted cycle delivers again.</td></tr>
   <tr><td><code>events-per-publish</code></td><td><code>1</code></td><td>Maximum number of outbox rows handed to the publisher in one call. <code>1</code> publishes them one by one. A higher value is capped by <code>dispatcher-batch-size</code>; a value below <code>1</code> stops the engine start (<code>ENGINE-00024</code>). See <a href="#several-events-per-publisher-call">Several Events per Publisher Call</a>. Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>outbox-retention-ms</code></td><td><code>604800000</code> (7 days)</td><td>How long delivered outbox rows are kept before cleanup removes them.</td></tr>

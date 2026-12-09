@@ -464,7 +464,7 @@ The dispatcher reports every publish attempt and every batch, so these meters ke
   <tr>
     <td><code>eximeebpms.business.events.dispatch.last.activity.age.seconds</code></td>
     <td>Gauge</td>
-    <td>Seconds since this node's dispatcher last completed a batch. A batch that was rolled back (<code>error</code>) does not count. It stays below the dispatch interval plus one batch while the dispatcher runs; alert when it grows.</td>
+    <td>Seconds since this node's dispatcher last completed a batch. A batch that was rolled back (<code>error</code>) does not count, so while batches keep rolling back it keeps growing across cycles. Otherwise it grows to about the scheduled delay between cycles plus a batch's duration and scheduling latency. That scheduled delay is <code>dispatch-interval-ms</code>, or, while a failing row makes the dispatcher <a href="{{< ref "/user-guide/process-engine/business-events.md#backoff-after-repeated-failures" >}}">back off</a> (from 1.4.5-ee), up to <code>dispatch-max-backoff-ms</code> (5 minutes by default): base an alert threshold on the larger of the two, plus a batch's duration and scheduling latency.</td>
   </tr>
 </table>
 
