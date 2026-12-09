@@ -186,6 +186,9 @@ The artifact is instead obtained from the private Enterprise Edition repository,
 {{< /enterprise >}}
 
 
+Both web applications log requests whose body reaches 1 MB and can reject too large requests; to change that, edit the `eximeebpms-large-request` filter in their `WEB-INF/web.xml`, see [Large Requests]({{< ref "/user-guide/large-requests.md" >}}).
+
+
 ### EximeeBPMS Connect Plugin
 
 Add the following modules (if not existing) from the folder `$WILDFLY_DISTRIBUTION/modules/` to the folder `$WILDFLY_HOME/modules/`:
