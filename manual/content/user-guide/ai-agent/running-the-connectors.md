@@ -131,6 +131,14 @@ additional completion sends after an engine conflict or deadlock. Override them
 under `eximeebpms.connectors.connector.<id>` for one connector. The delay grows
 fourfold, randomized to 50–100% of each delay; retries stop when the next delay
 would exceed half the lock duration from the initial send. Startup warns if the
-configured delays exceed that budget. Exhaustion raises an incident. These
+configured delays exceed that budget. On exhaustion the worker reports the
+failure to raise an incident. It reports nothing while a lock extension of the
+task may still reach the engine, and a failure report that itself conflicts
+until its resends run out is not taken: in both cases the task is fetched
+again once its lock expires. These
 settings do not repeat the connector execution and are independent of BPMN
-`retries` and `retryBackoff`.
+`retries` and `retryBackoff`. Since Connectors 1.3.0 they also bound the
+resends of a failure report and of a lock extension that conflict, for example
+with a process instance migration: a conflicting failure report is sent again
+instead of the connector running again after the lock expires, and a
+conflicting lock extension is tried again at once.

@@ -17,17 +17,19 @@ for our reporting process and disclosure timeline.
 
 ## Notice EXBPMS-22
 
-**Publication Date:** December 8, 2026
+**Publication Date:** Pending the 1.4.5-ee release (set the date when publishing).
 
 **Product affected:** The EximeeBPMS engine with authorization enabled, through the Java API and the REST API (`/job` and `/job-definition`).
 
 **Impact:**
 
-The jobs a batch runs (its seed, execution and monitor jobs) and their job definitions have no process definition, and the engine checked no permission for operations on them. Any authenticated user could, without any permission on the batch:
+The jobs a batch runs (its seed, execution and monitor jobs) and their job definitions have no process definition, and most operations on them checked no permission on the batch. An authenticated user could, without any permission on the batch:
 
 - delete a batch's jobs, so that the batch never completes its work,
 - retry or execute its jobs, also by creating an asynchronous retry batch with only a "create batch" permission,
 - suspend or activate its jobs or job definitions, or change their priority or due date.
+
+Suspending or activating jobs by a batch job definition was an exception: it required global **Update** on Process Instance. The fix replaces that check with **Update** on Batch; the Process Instance grant alone no longer suffices.
 
 **Affected versions:**
 
