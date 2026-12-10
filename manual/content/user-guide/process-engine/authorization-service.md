@@ -559,6 +559,8 @@ To execute an operation [asynchronously]({{< ref "/user-guide/process-engine/bat
 
 For example, a user without the **Update** permission on the **Process Instance Resource** and granted **Create** permission on the **Batch Resource** can modify multiple process instances asynchronously by creating a batch. However, the user can't execute this operation synchronously.
 
+The seed, execution and monitor jobs of a batch, and their job definitions, have no process definition: the batch protects them. Deleting, retrying, executing, suspending or activating them, changing their priority or due date, and retrying, suspending, activating or re-prioritizing the jobs of their job definitions require **Update** on the Batch Resource (the batch id or `*`), as suspending the batch does. When suspending or activating jobs by a batch job definition, this replaces the previous global **Update** on Process Instance; that grant alone no longer suffices. This applies to retrying them asynchronously too: creating a batch that sets the retries of a batch's jobs also requires **Update** on that batch.
+
 ## Additional Task Permissions
 
 In addition to **Update**, **Read**, and **Delete**, the following permissions are available on the Task Resource:
