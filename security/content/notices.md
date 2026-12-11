@@ -17,7 +17,7 @@ for our reporting process and disclosure timeline.
 
 ## Notice EXBPMS-22
 
-**Publication Date:** Pending the 1.4.5-ee release (set the date when publishing).
+**Publication Date:** December 11, 2026.
 
 **Product affected:** The EximeeBPMS engine with authorization enabled, through the Java API and the REST API (`/job` and `/job-definition`).
 
@@ -37,7 +37,7 @@ All EximeeBPMS Enterprise Edition releases up to and including 1.4.4-ee, and Com
 
 **Solution:**
 
-Fixed in EximeeBPMS Enterprise Edition **1.4.5-ee**, pending release: these operations require **Update** on the batch (Batch Resource, the batch id or `*`), as suspending the batch does. Grant it to the users and groups that manage batches' jobs. Pending in the next Community Edition release. On an affected version, allow only trusted users to reach the `job` and `job-definition` resources of the REST API, both under `/engine-rest` and under the web applications' `/api/engine` path, for example at a reverse proxy.
+Fixed in EximeeBPMS Enterprise Edition **1.4.5-ee**: these operations require **Update** on the batch (Batch Resource, the batch id or `*`), as suspending the batch does. Grant it to the users and groups that manage batches' jobs. Pending in the next Community Edition release. On an affected version, allow only trusted users to reach the `job` and `job-definition` resources of the REST API, both under `/engine-rest` and under the web applications' `/api/engine` path, for example at a reverse proxy.
 
 ---
 
