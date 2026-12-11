@@ -12,6 +12,9 @@ menu:
 
 Dependency versions across all EximeeBPMS releases. Highlighted cells indicate a change relative to the previous release.
 
+The OSS columns describe their released baselines. The Enterprise column describes
+engine **1.4.5-ee**, including its co-released monitoring modules.
+
 By default the table shows the two most recent OSS releases plus the current Enterprise release. Use the **Show older versions** selector above the table to bring earlier releases back into view.
 
 {{< tech-stack-table >}}
