@@ -24,8 +24,10 @@ The AI Task uses worker audit/model metrics but does not create engine ad-hoc tu
 
 ## Audit and metrics
 
-Metadata is the default audit content level. `content` additionally stores bounded prompt, tool and
-model content; these can contain personal data. An individual agent may lower the worker's configured
+Metadata is the default audit content level. Since Connectors 1.3.0, `content`
+stores complete recorded user prompts, tool results and model answers; these can
+contain personal data. SQL history rows retain a bounded preview, with longer
+texts compressed in a separate table. System prompts are not recorded. An individual agent may lower the worker's configured
 level, never raise it. Invalid `audit.content-level` configuration fails during property binding.
 The audit records early turn failures too, including invalid storage/context settings. Late callbacks
 for an erased or removed turn do not recreate audit items. Metadata names are bounded in UTF-8 bytes
@@ -35,6 +37,20 @@ Metrics `eximeebpms.connectors.aiagent.model.calls` and `.tokens` include failed
 The first 100 distinct model names per worker, shared by the AI agent and the AI task, get individual `model` tag values; subsequent names
 use `other` to limit metric cardinality. The audit retains the actual model name. Configure a fixed
 model or a named provider when possible. Prometheus values count usage; they do not calculate billing.
+
+The token types `cacheRead` and `cacheWrite` (metrics, and the audit's `CACHE_READ_` and
+`CACHE_WRITE_` columns) are the parts of the input a provider read from and wrote to its prompt
+cache; they are included in `input`, not added to it. A model call or turn whose provider did not
+report them leaves them empty. The agent instance's totals add only reported counts, so `0` there
+means no cache reads (writes) or none reported. With Anthropic,
+[prompt caching]({{< ref "/user-guide/ai-agent/providers.md#prompt-caching-anthropic" >}}) is on by
+default. When calls read nothing (`cacheRead` at `0`):
+
+- `cacheWrite` above `0` as well: the cache was written but not read again — calls further apart
+  than the cache lifetime, tools, system prompt (variables in it) or model that change between
+  calls, or calls sent at the same moment;
+- both at `0`: nothing was cached — a prefix below the model's minimum, `promptCache` set to
+  `none`, or a custom `endpoint` without `promptCache`.
 
 
 ## Turn replacement and cost reconciliation
@@ -99,3 +115,42 @@ total null if any of its attempt reports has an unknown value.
    states, rather than treating an absent completed result as evidence of cancellation.
 4. Apply retention/erasure separately to engine history and
    [worker JDBC data]({{< ref "/user-guide/ai-agent/jdbc-storage.md" >}}).
+
+## Completion errors and recovering an answer
+
+Since Connectors 1.3.0, engine conflicts (code `1`) and deadlocks (`10000`)
+retry the same completion without running the connector or tool again. Other
+engine errors, and exhausted conflict retries, raise an incident immediately.
+The worker audit outcome `ENGINE_ERROR` means the answer was generated but the
+engine did not accept the completion. Its failure diagnostic carries the error
+code; the engine incident carries the engine's detailed message. Model calls
+remain recorded even though the process did not advance.
+
+1. Find the incident and correlate its external task id with the worker's turn.
+2. Read the audit through `GET /actuator/aiagentdata/{processInstanceId}` after
+   enabling and securing the endpoint as described in
+   [JDBC Storage and Administration]({{< ref "/user-guide/ai-agent/jdbc-storage.md" >}}).
+   At content level `content`, the full final answer remains available for the
+   audit retention period even when engine completion failed.
+3. Fix the engine-side cause, then set retries on the external task. With JDBC
+   enabled, the agent sends its kept result for the same task and unchanged inputs
+   without calling the model. Changed inputs require a new turn execution.
+4. `max-result-deliveries` counts every delivery attempt of a kept result,
+   including the first one and attempts receiving a definite engine error.
+   Immediate conflict resends within one execution count as one delivery.
+   The counter is saved before transport, so a crash can consume an attempt
+   without sending it. After the allowance is spent, the next task delivery
+   raises a separate delivery-limit incident without sending the result.
+   Only confirmation of that incident report resets the allowance. Another
+   operator retry is then needed to send the result; a lost failure report
+   leaves the allowance exhausted.
+
+For example, with the default limit `3`, three definite engine errors spend
+all three attempts. If the cause is then fixed, the next operator retry still
+raises the delivery-limit incident. Resolve/retry that incident once more to
+send the kept result with a fresh allowance, without another model call.
+
+The single-shot AI Task and other connectors do not keep results across task
+redelivery: resolving their incident may execute the external operation again.
+A lost HTTP response remains an uncertain outcome; the engine may have accepted
+it. This mechanism does not provide exactly-once execution of external effects.
