@@ -69,62 +69,12 @@ A non-interrupting event can contribute new information while tools run. The
 cancellation. [Events and Cancellation]({{< ref "/user-guide/ai-agent/events-and-cancellation.md" >}})
 explains both policies, process modification, MCP discovery and external effects.
 
-## Process instance migration
-
-Since Connectors 1.3.0, a running agent can be migrated to another version of
-its process together with its ad-hoc subprocess, as the
-[ad-hoc subprocess reference]({{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md#process-instance-migration" >}})
-describes for the engine. The run goes on in the same ad-hoc subprocess instance
-and conversation: tool calls in progress finish in the target version, their
-results reach the model, and none is answered as cancelled.
-
-* From its next model call, the agent offers the tools the target version adds
-  and uses the target's definition of a changed tool (name, documentation,
-  `fromAi()` parameters).
-* A tool the conversation knows that the target no longer has, or an MCP client
-  element the target adds or removes, raises an incident before any model call:
-  the agent discovers MCP tools only when its run starts. Retrying fails the
-  same way. Migrate the instance to a version that keeps them, or start the
-  ad-hoc subprocess anew by process instance modification.
-* The agent knows an MCP client element by its id only. Do not point an element
-  with the same id at another MCP server in the target version, and do not
-  reuse the id of a tool for an MCP client element or the other way round: the
-  agent cannot tell. A tool call it makes while the migration commits goes to
-  the target's element as it was made, and with another server under the same
-  id, so does every later call of the tools the old server listed. Give such an
-  element a new id, which raises the incident above.
-* An agent whose run started before Connectors 1.3.0 did not record its MCP
-  client elements. For such a run, the agent detects a removed MCP client
-  element only while it still waits for that element's tool list or when the
-  server listed tools, and does not detect an added one: the target's new MCP
-  tools are not offered to that run.
-* A migration does not evaluate inputs again: the agent keeps the system
-  prompt, provider, limits and other inputs its ad-hoc subprocess instance
-  received. To change one for a running agent, set that local variable of the
-  ad-hoc subprocess instance (for example `systemPrompt`) through the API; the
-  next turn reads it.
-* With JDBC memory or audit enabled, a result kept after an engine completion
-  error is delivered after the migration without another model call, as long
-  as the target still fits it: every element it activates is in the target as
-  the same kind (tool or MCP client), every tool its conversation knows is
-  still there, and no MCP client element was added or removed since it was
-  generated. Otherwise the agent runs the turn again, or
-  raises the incident above when the run cannot go on. When the process model caused the
-  error, for example an answer too long for the next activity, deploy a
-  corrected version, migrate the instance and retry the incident.
-* A migration that commits while the worker completes the turn, reports a
-  failure or extends a lock conflicts with it; the worker sends it again, as
-  [completion conflicts]({{< ref "/user-guide/ai-agent/running-the-connectors.md#completion-conflicts" >}})
-  describes.
-
 ## Limits, errors and operations
 
 `maxModelCalls` bounds logical calls recorded in this agent instance's state.
-It is not a strict request/spending ceiling: failed or replaced attempts can
-incur extra billable calls. Since Connectors 1.3.0, an engine completion error
-raises an incident. With JDBC memory or audit enabled, the generated result is
-kept and reused for the same task and unchanged inputs, including after a worker
-restart, without another model call. Worker audit/provider records are the cost-reconciliation source.
+It is not a strict request/spending ceiling: failed attempts and rejected turn
+completions can be repeated from an earlier persisted context and incur extra
+billable calls. Worker audit/provider records are the cost-reconciliation source.
 Exceeding the recorded limit raises an incident; increase it and resolve/retry
 deliberately. A timeout,
 provider rate limit or provider server failure can consume external-task retries.
