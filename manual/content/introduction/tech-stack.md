@@ -13,7 +13,7 @@ menu:
 Dependency versions across all EximeeBPMS releases. Highlighted cells indicate a change relative to the previous release.
 
 The OSS columns describe their released baselines. The Enterprise column describes
-engine **1.4.5-ee**. Enterprise Connectors **1.0.0-ee** has a separate dependency
+engine **1.4.5-ee**. Enterprise Connectors **1.2.0-ee** has a separate dependency
 line, documented below; its version does not advance the engine version.
 
 By default the table shows the two most recent OSS releases plus the current Enterprise baseline. Use the **Show older versions** selector above the table to bring earlier releases back into view.

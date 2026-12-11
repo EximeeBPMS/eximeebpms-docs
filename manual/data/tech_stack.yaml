@@ -194,7 +194,7 @@ categories:
           v1.2.0: { value: "1.2.0" }
           v1.3.0: { value: "1.2.0" }
           v1.4.0: { value: "1.7.0", change: mj }
-          ent: { value: "1.4.3-ee", change: bk, note: "org.eximeebpms.bpm.monitor modules — co-released with the engine; replace the former standalone monitor dependency" }
+          ent: { value: "1.4.5-ee", change: bk, note: "org.eximeebpms.bpm.monitor modules — co-released with the engine; replace the former standalone monitor dependency" }
 
   - name: "Supported Databases — JDBC Drivers"
     components:
