@@ -13,7 +13,7 @@ menu:
 Dependency versions across all EximeeBPMS releases. Highlighted cells indicate a change relative to the previous release.
 
 The OSS columns describe their released baselines. The Enterprise column describes
-engine **1.4.3-ee**. Enterprise Connectors **1.0.0-ee** has a separate dependency
+engine **1.4.5-ee**. Enterprise Connectors **1.0.0-ee** has a separate dependency
 line, documented below; its version does not advance the engine version.
 
 By default the table shows the two most recent OSS releases plus the current Enterprise baseline. Use the **Show older versions** selector above the table to bring earlier releases back into view.
@@ -52,15 +52,15 @@ The Community columns retain the standalone monitor extension versions shipped
 with those releases. The Enterprise column describes monitoring
 built in the engine repository under `monitoring/`: the artifacts use group
 `org.eximeebpms.bpm.monitor` and **the engine's version**, currently
-`1.4.3-ee`. There is no separate monitor release to pin for this baseline.
+`1.4.5-ee`. There is no separate monitor release to pin for this baseline.
 Enterprise 1.4.2-ee still shipped the former standalone monitor 1.12.0-ee.
 
 The co-released modules separate common, engine, client, Spring Boot, Prometheus
-and servlet integration. Their monitoring baseline uses Micrometer **1.17.2**
-and Spring Boot **4.1.2** for the Boot adapter. The common, engine, client and
+and servlet integration. Their monitoring baseline uses Micrometer **1.18.0**
+and Spring Boot **4.2.0** for the Boot adapter. The common, engine, client and
 Prometheus components do not require Spring.
 
-Use matching released `1.4.3-ee` engine/client/monitoring artifacts. Remove the
+Use matching released `1.4.5-ee` engine/client/monitoring artifacts. Remove the
 old standalone monitor dependency rather than keeping both implementations on
 the classpath: their Java packages overlap. See
 [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md" >}})
