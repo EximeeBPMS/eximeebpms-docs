@@ -65,15 +65,54 @@ Example (3 repeating intervals, each lasting 10 hours):
 </timerEventDefinition>
 ```
 
-Additionally, you can specify a time cycle using cron expressions, the example below shows a trigger firing every 5 minutes, starting at full hour:
+A time cycle can also be a cron expression. The following one fires every 5 minutes, starting at the full hour:
 
 ```
 0 0/5 * * * ?
 ```
 
-Please see the <a href="http://www.quartz-scheduler.org/documentation/quartz-2.1.7/tutorials/tutorial-lesson-06.html">CronTrigger Tutorial</a> for additional information about using cron expressions.
+A value that starts with `R` is read as an ISO 8601 repeating interval; any other value is read as a cron expression.
 
-Note: The first symbol denotes seconds, not minutes as in normal Unix cron.
+### Cron expressions
+
+The engine parses cron with the `SPRING53` preset of the cron-utils library, which follows the dialect of the Spring Framework 5.3 `CronExpression`, not the Quartz `CronTrigger` dialect and not Unix crontab. A cron pattern has exactly six fields, separated by spaces:
+
+| Field | Allowed values | Special characters |
+|---|---|---|
+| Seconds | 0–59 | `*` `,` `-` `/` |
+| Minutes | 0–59 | `*` `,` `-` `/` |
+| Hours | 0–23 | `*` `,` `-` `/` |
+| Day of month | 1–31 | `*` `,` `-` `/` `?` `L` `W` `LW` |
+| Month | 1–12 or `JAN`–`DEC` | `*` `,` `-` `/` |
+| Day of week | 0–7 or `MON`–`SUN` | `*` `,` `-` `/` `?` `L` `#` |
+
+Differences from the dialects you may know:
+
+* **Day-of-week numbers.** `1` is Monday and `7` is Sunday; `0` is Sunday as well. In Quartz, `1` is Sunday and `7` is Saturday. `0 0 0 ? * 5#2` therefore fires on the second **Friday** of a month, not on the second Thursday. Names (`MON`–`SUN`) mean the same in every dialect and avoid the ambiguity: `0 0 0 ? * FRI#2`. Write day and month names in uppercase: the engine converts an expression to uppercase using the default locale of the JVM, so lowercase names can fail to parse, for example under a Turkish locale.
+* **No year field.** Quartz allows an optional seventh field for the year; the engine rejects an expression with seven fields. It also rejects the five-field Unix crontab form: the six fields start with the seconds.
+* **Day of month and day of week together.** When both fields are restricted, a time must match both: `0 0 0 1 * MON` fires only on a Monday that is the first day of a month. Quartz does not allow both fields to be restricted, and Unix crontab fires when either matches. To restrict only one of them, put `?` or `*` in the other; `?` in both fields never matches.
+* **Macros.** `@yearly` (or `@annually`), `@monthly`, `@weekly` (Sunday), `@daily` (or `@midnight`) and `@hourly` stand for the corresponding expressions, at the start of the period. Macros are lowercase only.
+
+Examples:
+
+| Expression | Fires |
+|---|---|
+| `0 0 9 * * MON-FRI` | at 9:00 Monday through Friday |
+| `0 0/15 8-16 * * ?` | every 15 minutes from 8:00 to 16:45 |
+| `0 0 0 L * ?` | at midnight on the last day of every month |
+| `0 0 12 15W * ?` | at noon on the weekday (Monday to Friday) nearest to the 15th |
+| `0 30 6 ? * 5L` | at 6:30 on the last Friday of every month |
+| `0 0 0 ? * MON#1` | at midnight on the first Monday of every month |
+
+An expression that never matches, such as `0 0 0 30 2 ?` (February 30th) or `0 0 0 ? * 5#6`, is accepted at deployment. Such a timer is due immediately, and a repeating one becomes due again immediately every time it fires, so check an expression before you deploy it.
+
+A cron expression is evaluated in the default time zone of the JVM that runs the engine (see [Handling of Timezones](#handling-of-timezones)). When a repeating cron timer job starts, the engine uses the current time to calculate its next due date. When clocks go back, a local time in the repeated hour can match once or at both UTC offsets, depending on when the next due date is computed; to avoid this, schedule outside that hour or run the JVM in UTC. Holidays are not taken into account.
+
+### Which timers repeat
+
+A cycle repeats only where the timer can fire more than once: on a timer start event, a non-interrupting timer start event of an event subprocess, a non-interrupting boundary event and a timeout task listener. A timer intermediate catching event, an interrupting boundary event and an interrupting timer start event of an event subprocess fire once, at the first due date of the cycle. An ISO 8601 repeating interval limits the repetitions: `R3/PT10H` schedules due dates 10, 20 and 30 hours after its start, and `R/PT10H` has no limit. When calculating the next due date, the engine skips missed occurrences, so late execution can reduce the total number of firings; a job executed exactly at the last due date can schedule that due date once more. A cron expression repeats without end.
+
+The [job definition]({{< ref "/user-guide/process-engine/process-engine-concepts.md#job-types" >}}) of a timer shows the timer definition as its configuration, prefixed with its kind: `DATE: 2011-03-11T12:13:14Z`, `DURATION: P10D`, `CYCLE: 0 0 9 * * MON-FRI`. An expression appears as written in the model, for example `CYCLE: ${cycle}`.
 
 The recurring time duration option is better suited for handling relative timers, which are calculated in respect to some particular point in time (e.g., the time when a user task was started), while cron expressions can handle absolute timers - which is particularly useful for timer start events.
 
@@ -95,7 +134,7 @@ managementService.setJobDuedate(String jobId, Date newDuedate, boolean cascade)
 
 ## Expressions
 
-You can use expressions for the timer event definitions. By doing so you can influence the timer definition based on process variables. The process variables must contain the [ISO 8601][iso-8601] (or cron for cycle type) string for the appropriate timer type.
+You can use expressions for the timer event definitions. By doing so you can influence the timer definition based on process variables. The process variables must contain the [ISO 8601][iso-8601] (or cron for cycle type) string for the appropriate timer type. For a top-level timer start event, the engine evaluates the expression at deployment, before process variables are available. The expression can reference a bean.
 
 ```xml
 <boundaryEvent id="escalationTimer" cancelActivity="true" attachedToRef="firstLineSupport">

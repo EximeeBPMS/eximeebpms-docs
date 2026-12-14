@@ -291,6 +291,54 @@ The EximeeBPMS process engine includes a component named the *Job Executor*. The
 When a process is deployed, the process engine creates a Job Definition for each activity in the process which will create jobs at runtime. This allows you to query information about timers and asynchronous continuations in your processes.
 
 
+## Job Types
+
+The job type of a job definition says which element of the process creates its jobs and what a job does when it is executed. Its configuration adds the detail the type needs. Job definitions of a process definition have the following types:
+
+<table class="table table-striped">
+  <tr>
+    <th>Job type</th>
+    <th>Created for</th>
+    <th>Configuration</th>
+  </tr>
+  <tr>
+    <td><code>async-continuation</code></td>
+    <td>An <a href="{{< ref "/user-guide/process-engine/transactions-in-processes.md#asynchronous-continuations" >}}">asynchronous continuation</a> before or after an activity. A job continues the process instance at that point.</td>
+    <td><code>async-before</code> or <code>async-after</code></td>
+  </tr>
+  <tr>
+    <td><code>timer-start-event</code></td>
+    <td>A timer start event of a process. A job starts a process instance.</td>
+    <td rowspan="5">The timer definition, prefixed with its kind: <code>DATE: …</code>, <code>DURATION: …</code> or <code>CYCLE: …</code> (see <a href="{{< ref "/reference/bpmn20/events/timer-events.md#defining-a-timer" >}}">Defining a Timer</a>, including which timers repeat a cycle)</td>
+  </tr>
+  <tr>
+    <td><code>timer-start-event-subprocess</code></td>
+    <td>A timer start event of an event subprocess. A job starts the event subprocess.</td>
+  </tr>
+  <tr>
+    <td><code>timer-intermediate-transition</code></td>
+    <td>A timer intermediate catching event. A job continues the process instance after the event.</td>
+  </tr>
+  <tr>
+    <td><code>timer-transition</code></td>
+    <td>A timer boundary event. A job takes the boundary event's outgoing flow, and cancels the activity if the event is interrupting.</td>
+  </tr>
+  <tr>
+    <td><code>timer-task-listener</code></td>
+    <td>A <a href="{{< ref "/user-guide/process-engine/delegation-code.md#defining-a-task-listener" >}}">timeout task listener</a> of a user task. A job notifies the listener.</td>
+  </tr>
+  <tr>
+    <td><code>ad-hoc-inner-flow-completion</code></td>
+    <td>An <a href="{{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md" >}}">ad-hoc subprocess</a>. A job completes an inner flow or an event flow whose last element has ended and decides whether the subprocess completes. Added in 1.4.3-ee, <strong>Enterprise Edition only</strong>.</td>
+    <td><code>ad-hoc-inner-flow-completion</code></td>
+  </tr>
+</table>
+
+Batches create job definitions of their own, which belong to no process definition (see [Batch]({{< ref "/user-guide/process-engine/batch.md#job-definitions" >}})).
+
+Some jobs have no job definition at all, so they never appear among the job definitions of a process definition: a job that delivers an asynchronously thrown signal to a catching event (job type `event`), and a job that suspends or activates a process definition or a job definition at a later time (`suspend-processdefinition`, `activate-processdefinition`, `suspend-job-definition`, `activate-job-definition`).
+
+
 ## Query for jobs
 
 Using the management service, you can query for jobs. The following selects all jobs which are due after a certain date:
