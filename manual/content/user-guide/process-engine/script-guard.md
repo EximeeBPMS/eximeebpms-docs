@@ -19,6 +19,10 @@ Script Guard also checks JUEL expressions (`${...}`, `#{...}`) when the engine e
 
 The rules match the text of an expression, bean and method names included. For JUEL — expressions, and scripts and conditions in language `juel` — the rules for constructs that JUEL cannot name, marked *JUEL: string literals only* under [Blocked Patterns](#blocked-patterns), such as `load(` or `HttpClient`, are matched only in string literals: `${orderService.load(execution)}` and `${httpClient.post(request)}` pass, while `${''.getClass().forName('groovy.lang.GroovyShell')}` is blocked. As with every rule, only the text is checked: a class name assembled at runtime or read from a variable is not seen. Every other rule matches the whole text: `${order.getClass().getClassLoader()}` is blocked, and so is a bean called `system` used as `${system.exit(0)}`.
 
+{{< note title="Enterprise Edition 1.4.4-ee and later" class="warning" >}}
+Checking JUEL expressions on Run, Spring Boot, Spring XML, CDI and Quarkus (Tomcat already checked them) and matching the rules marked *JUEL: string literals only* only in string literals are available in Enterprise Edition 1.4.4-ee and later.
+{{< /note >}}
+
 {{< note title="" class="info" >}}
 JUEL expressions in DMN decisions (input entries, output entries, and literal expressions) are not checked by Script Guard.
 {{< /note >}}
@@ -194,7 +198,7 @@ A deployment that doesn't use the Spring Boot starter — the Tomcat distributio
 A Tomcat/plain-XML deployment persists violations to `ACT_RU_SCRIPT_VIOLATION`, forwards them to the business-event/SIEM outbox, and answers `PUT /script-security/config` exactly like a Spring Boot deployment — no custom `ProcessEnginePlugin` needed for any of it. `violation-store-size` remains a Spring Boot–only YAML property with no equivalent here.
 
 {{< note title="" class="info" >}}
-Violation retention/cleanup runs as a single engine-native background job (not a Spring `@Scheduled` task), so it behaves identically regardless of deployment model: it's created automatically on first engine start whenever `scriptViolationRetentionDays`/`retention-days` is greater than zero, deletes expired rows roughly once a day — at most 1,000 per run, running again at once after a full batch — and keeps rescheduling itself even while the value is `0` — so raising it later takes effect on the next run, without a restart.
+Violation retention/cleanup runs as a single engine-native background job (not a Spring `@Scheduled` task), so it behaves identically regardless of deployment model: it's created automatically on first engine start whenever `scriptViolationRetentionDays`/`retention-days` is greater than zero, deletes expired rows roughly once a day — at most 1,000 per run, running again at once after a full batch (since 1.4.2-ee, Enterprise Edition only) — and keeps rescheduling itself even while the value is `0` — so raising it later takes effect on the next run, without a restart.
 {{< /note >}}
 
 {{< note title="" class="info" >}}

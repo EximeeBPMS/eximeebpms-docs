@@ -227,7 +227,7 @@ There is the difference between an interrupting and a non interrupting timer eve
 ```
 
 {{< note title="A path back to the same activity" class="warning" >}}
-A non-interrupting event leaves the activity running. If its outgoing sequence flow leads back to that activity, every pass adds another instance of it while the previous one stays, so the process instance grows until the timer stops firing. A timer on a fixed date in the past makes this worse, because it fires again immediately. The engine logs a warning when it deploys such a model. To bound the damage, the engine property `maxExecutionsPerProcessInstance` can be set (see [Process Engine Configuration]({{< ref "/reference/deployment-descriptors/tags/process-engine.md" >}})).
+A non-interrupting event leaves the activity running. If its outgoing sequence flow leads back to that activity, every pass adds another instance of it while the previous one stays, so the process instance grows until the timer stops firing. A timer on a fixed date in the past makes this worse, because it fires again immediately. The engine logs a warning when it deploys such a model. To bound the damage, the engine property `maxExecutionsPerProcessInstance` can be set (see [Process Engine Configuration]({{< ref "/reference/deployment-descriptors/tags/process-engine.md" >}})). The deployment warning and `maxExecutionsPerProcessInstance` were added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 {{< /note >}}
 
 [iso-8601]: https://en.wikipedia.org/wiki/ISO_8601

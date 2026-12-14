@@ -10,11 +10,11 @@ menu:
 
 ---
 
-{{< note title="Renamed in 1.4.0, old names removed" class="warning" >}}
+{{< note title="Renamed in 1.4.0, old names removed in Enterprise Edition 1.4.1-ee" class="warning" >}}
 These methods were named `camunda…` before 1.4.0 (for example
 `camundaAsyncBefore()`, `getCamundaFormKey()`, `setCamundaClass()`). As of
-this release, the old names no longer exist — only the `eximeeBpms…` names
-below work. If you're still calling a `camunda…` method, migrate with a
+Enterprise Edition 1.4.1-ee, the old names no longer exist — only the `eximeeBpms…` names
+below work. In Community Edition 1.4.0 they still exist, deprecated. If you're still calling a `camunda…` method, migrate with a
 mechanical rename, `camundaX` → `eximeeBpmsX` and `getCamundaX` →
 `getEximeeBpmsX`.
 

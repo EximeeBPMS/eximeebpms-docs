@@ -131,7 +131,11 @@ The value type `object` represents custom Java objects. When such a variable is 
 
 ### Long strings {#long-strings}
 
-In the next Enterprise release after 1.4.4-ee, a `string` variable can hold text beyond the column limit,
+{{< note title="Enterprise Edition 1.4.5-ee and later" class="warning" >}}
+Long strings are available in Enterprise Edition 1.4.5-ee and later. In Community Edition 1.4.0, `string` values are stored only in a column of type `(n)varchar` with a length restriction of 4000 (2000 for Oracle); the engine does not validate the length, and a longer value fails with a database exception.
+{{< /note >}}
+
+From Enterprise Edition 1.4.5-ee, a `string` variable can hold text beyond the column limit,
 subject to the database limits and optional engine cap below. A text up to the length of the database column is stored in the
 `TEXT_` column of the variable, as always. A longer text is stored as UTF-8 in the byte array table
 (`ACT_GE_BYTEARRAY`), and stays a `string` everywhere: in the Java and REST API, in history and in business events.

@@ -11,7 +11,7 @@ menu:
 ---
 
 {{< note title="Enterprise Edition 1.4.3-ee and later" class="info" >}}
-The co-released modules and container support below are part of Enterprise **1.4.3-ee** and later. Earlier releases use the separate monitor extension and support Spring Boot / Run only. Use the same Enterprise release for the engine, the External Task Client and the monitoring modules; the new coordinates are not a drop-in dependency for older clients.
+The co-released modules and container support below are part of Enterprise **1.4.3-ee** and later. Earlier releases and Community Edition 1.4.0 use the separate monitor extension and support Spring Boot / Run only; see [Community Edition 1.4.0: the monitor extension](#community-edition-140-the-monitor-extension). Use the same Enterprise release for the engine, the External Task Client and the monitoring modules; the new coordinates are not a drop-in dependency for older clients.
 {{< /note >}}
 
 Application monitoring exposes Micrometer meters for the engine and external-task workers. Its source now lives under `monitoring/` in the engine repository and is released in the same reactor. There is no monitor-to-released-engine-to-monitor release cycle. The existing database-reported engine [Metrics]({{< ref "/user-guide/process-engine/metrics.md" >}}) remain a separate mechanism.
@@ -577,7 +577,7 @@ dots with underscores (`process.definition.key` → `process_definition_key`);
 values keep their original meaning. A custom installation naming convention
 may add its own prefix, which the adapter preserves.
 
-{{< note title="Next Enterprise release (unreleased, BPMS-1000)" class="info" >}}
+{{< note title="Enterprise Edition 1.4.4-ee and later" class="info" >}}
 Runtime snapshot polling counts process instances, user tasks, external tasks, incidents and failed jobs in the database instead of loading every runtime entity into memory. Memory and transfer depend on the number of metric series; the database still scans the relevant runtime data. The default refresh delay remains 10000 ms.
 
 Running and suspended process-instance gauges now include `tenant.id` when the instance has a tenant. Process-instance and failed-job gauges emit one series per process definition and tenant, including when several tenants use a shared definition. Review dashboards and alerts that select the previous series; sum across tenants when a definition-wide total is required. Task names on standalone-task gauges retain exact case, Unicode width and trailing spaces.
@@ -666,5 +666,338 @@ When migrating from the separate monitor, `eximeebpms.monitoring.snapshot.enable
 Enable monitoring on every instance whose local event counters are required. Each enabled engine instance also refreshes the database-state gauges. These gauges describe the same shared database, so select one instance's series or aggregate equivalent series without summing them (for example, use `max` while preserving the process-definition labels). Counter rates from different instances can be summed because they count local events. To reduce polling, set `eximeebpms.monitoring.snapshot.enabled=false` on all but one node (in containers, the plugin's `snapshotEnabled=false`); their event counters keep running. Do not disable the global switch for this: it would also remove their event counters.
 
 # Reporting Limitations
+
+The extension's counters do not look up EximeeBPMS's history database, which keeps it lightweight and scalable. When an instance restarts or crashes, its counters reset to zero — so counter values in the monitoring system may not be exact. This is acceptable for application monitoring but not for reporting use cases that require exact figures. For exact reporting, use the history database directly or a history event handler — see [History Configuration]({{< ref "/user-guide/process-engine/history/history-configuration.md" >}}).
+
+# Community Edition 1.4.0: the monitor extension
+
+The [`eximeebpms-bpm-monitor`](https://github.com/EximeeBPMS/eximeebpms-bpm-monitor) extension adds application-level monitoring for a Spring Boot application running EximeeBPMS. It exposes [Micrometer](https://micrometer.io/) counter and gauge meters via Spring Boot's Actuator, which can be scraped by vendor-neutral monitoring systems such as Prometheus or forwarded to systems like Elastic.
+
+{{< note title="" class="info" >}}
+This page documents the `eximeebpms-bpm-monitor` extension, which is optional and requires an extra dependency. For the process engine's built-in, database-reported metrics that are always available, see [Metrics]({{< ref "/user-guide/process-engine/metrics.md" >}}).
+{{< /note >}}
+
+## Setup
+
+Add the extension dependency to a Spring Boot application:
+
+```xml
+<dependency>
+  <groupId>org.eximeebpms.bpm.extension.monitor</groupId>
+  <artifactId>eximeebpms-bpm-spring-boot-monitor</artifactId>
+</dependency>
+```
+
+The extension is automatically configured via Spring Boot's auto-configuration mechanism — no additional annotations are required.
+
+## History Level Requirements {#community-history-level-requirements}
+
+The extension's *counters* are driven by the process engine's history events, so they only fire for event types your configured `eximeebpms.bpm.history-level` actually produces. The extension's *gauges* read live runtime tables directly and are unaffected by the history level.
+
+<table class="table desc-table">
+  <tr>
+    <th>Meters</th>
+    <th>Minimum <code>history-level</code></th>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.process.instances.started</code>, <code>.ended</code></td>
+    <td><code>activity</code></td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.process.instances.finished.total</code></td>
+    <td><code>activity</code></td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.tasks.created</code>, <code>.completed</code>, <code>.deleted</code></td>
+    <td><code>activity</code></td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.external.tasks.started</code>, <code>.ended</code></td>
+    <td><code>activity</code></td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.incidents.created</code>, <code>.resolved</code>, <code>.deleted</code></td>
+    <td><code>full</code></td>
+  </tr>
+  <tr>
+    <td>All gauges (<code>*.running.total</code>, <code>*.open.total</code>, <code>*.open.age.*</code>, <code>jobs.failed.total</code>, etc.)</td>
+    <td>none — read runtime tables directly</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.script.violations</code>, <code>.total</code></td>
+    <td>none — driven directly by the script-execution engine's own violation callback, not a history event or a runtime-table read</td>
+  </tr>
+</table>
+
+{{< note title="" class="warning" >}}
+At <code>history-level: activity</code> or <code>audit</code>, incident counters silently stay at zero — the engine simply never produces those history events at those levels, so no error is raised. The Spring Boot starter defaults <code>eximeebpms.bpm.history-level</code> to <code>full</code>, so this only matters if it has been explicitly lowered.
+{{< /note >}}
+
+## Metrics
+
+### Process Instances
+
+<table class="table desc-table">
+  <tr>
+    <th>Meter</th>
+    <th>Type</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.process.instances.started</code></td>
+    <td>Counter</td>
+    <td>Incremented when a process instance starts.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.process.instances.ended</code></td>
+    <td>Counter</td>
+    <td>Incremented when a process instance ends.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.process.instances.running.total</code></td>
+    <td>Gauge</td>
+    <td>Number of currently running process instances, per process definition.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.process.instances.running.suspended.total</code></td>
+    <td>Gauge</td>
+    <td>Number of currently suspended process instances, per process definition.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.process.instances.finished.total</code></td>
+    <td>Gauge</td>
+    <td>Number of finished process instances currently eligible for history clean up, per process definition.</td>
+  </tr>
+</table>
+
+### Incidents
+
+<table class="table desc-table">
+  <tr>
+    <th>Meter</th>
+    <th>Type</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.incidents.created</code></td>
+    <td>Counter</td>
+    <td>Incremented when an incident is created.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.incidents.resolved</code></td>
+    <td>Counter</td>
+    <td>Incremented when an incident is resolved.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.incidents.deleted</code></td>
+    <td>Counter</td>
+    <td>Incremented when an incident is deleted.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.incidents.open.total</code></td>
+    <td>Gauge</td>
+    <td>Number of currently open incidents, per process definition.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.incidents.open.age.newest.seconds</code></td>
+    <td>Gauge</td>
+    <td>Age, in seconds, of the newest currently open incident, per process definition.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.incidents.open.age.oldest.seconds</code></td>
+    <td>Gauge</td>
+    <td>Age, in seconds, of the oldest currently open incident, per process definition.</td>
+  </tr>
+</table>
+
+{{< note title="" class="info" >}}
+The three counters above require <code>history-level: full</code> — see [History Level Requirements](#community-history-level-requirements). The gauges are unaffected.
+{{< /note >}}
+
+### Tasks
+
+<table class="table desc-table">
+  <tr>
+    <th>Meter</th>
+    <th>Type</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.tasks.created</code></td>
+    <td>Counter</td>
+    <td>Incremented when a task is created.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.tasks.completed</code></td>
+    <td>Counter</td>
+    <td>Incremented when a task is completed.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.tasks.deleted</code></td>
+    <td>Counter</td>
+    <td>Incremented when a task is deleted (any non-completion removal, e.g. process instance cancellation).</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.tasks.open.total</code></td>
+    <td>Gauge</td>
+    <td>Number of currently open tasks.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.tasks.open.age.newest.seconds</code></td>
+    <td>Gauge</td>
+    <td>Age, in seconds, of the newest currently open task.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.tasks.open.age.oldest.seconds</code></td>
+    <td>Gauge</td>
+    <td>Age, in seconds, of the oldest currently open task.</td>
+  </tr>
+</table>
+
+### External Tasks
+
+<table class="table desc-table">
+  <tr>
+    <th>Meter</th>
+    <th>Type</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.external.tasks.started</code></td>
+    <td>Counter</td>
+    <td>Incremented when an external task is created.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.external.tasks.ended</code></td>
+    <td>Counter</td>
+    <td>Incremented when an external task completes successfully or is deleted.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.external.tasks.open.total</code></td>
+    <td>Gauge</td>
+    <td>Number of currently open external tasks.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.external.tasks.open.error.total</code></td>
+    <td>Gauge</td>
+    <td>Number of currently open external tasks that have a recorded error from a failed execution attempt.</td>
+  </tr>
+</table>
+
+### Jobs
+
+<table class="table desc-table">
+  <tr>
+    <th>Meter</th>
+    <th>Type</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.jobs.failed.total</code></td>
+    <td>Gauge</td>
+    <td>Number of currently failing jobs (jobs with a recorded exception), per process definition. This is a live snapshot, not a lifetime counter.</td>
+  </tr>
+</table>
+
+### Script Guard
+
+<table class="table desc-table">
+  <tr>
+    <th>Meter</th>
+    <th>Type</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.script.violations</code></td>
+    <td>Counter</td>
+    <td>Incremented on every Script Guard rule violation, tagged with the offending script's context (see <a href="#community-tags">Tags</a>).</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.script.violations.total</code></td>
+    <td>Gauge</td>
+    <td>Total Script Guard violations recorded since the instance started, independent of tag values.</td>
+  </tr>
+</table>
+
+{{< note title="" class="info" >}}
+See [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}}) for what a rule violation is and how the underlying policy is configured.
+{{< /note >}}
+
+## Tags {#community-tags}
+
+Meters are tagged as follows:
+
+- Process instance meters (counters `started`/`ended`):
+    - `process.definition.id`
+    - `process.definition.key`
+- Process instance gauges (`running`, `suspended`, `finished`):
+    - `tenant.id`
+    - `process.definition.id`
+    - `process.definition.key`
+- Incident meters:
+    - `tenant.id`
+    - `process.definition.id`
+    - `process.definition.key`
+    - `activity.id`
+    - `failed.activity.id`
+    - `incident.type`
+- User task meters (related to a process instance):
+    - `tenant.id`
+    - `process.definition.id`
+    - `process.definition.key`
+    - `task.definition.key`
+- User task gauges (related to a case instance):
+    - `tenant.id`
+    - `case.definition.id`
+    - `task.definition.key`
+- User task meters (stand-alone, not related to a process or case instance):
+    - `tenant.id`
+    - `task.name`
+- External task meters:
+    - `tenant.id`
+    - `process.definition.id`
+    - `process.definition.key`
+    - `activity.id`
+    - `topic.name`
+- Failed job gauge:
+    - `tenant.id`
+    - `process.definition.id`
+    - `process.definition.key`
+- Script Guard violation counter (`eximeebpms.script.violations`, not the `.total` gauge, which carries no tags):
+    - `process.definition.key`
+    - `activity.id`
+    - `language`
+    - `origin`
+    - `rule.code`
+
+## Configuration
+
+The extension provides the following Spring Boot properties:
+
+<table class="table desc-table">
+  <tr>
+    <th>Property</th>
+    <th>Default</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.monitoring.snapshot.enabled</code></td>
+    <td><code>true</code></td>
+    <td>Whether gauge snapshot monitoring is enabled. In a cluster with multiple instances sharing the same database, only one running instance needs this enabled.</td>
+  </tr>
+  <tr>
+    <td><code>eximeebpms.monitoring.snapshot.updateRate</code></td>
+    <td><code>10000</code></td>
+    <td>Rate, in milliseconds, at which the snapshot of gauge metrics is refreshed.</td>
+  </tr>
+</table>
+
+## Cluster Considerations
+
+When running in a cluster with a shared database, only one instance needs to poll the gauge metrics, since they provide the current snapshot from the database and would report the same value on every node (e.g. `eximeebpms.process.instances.running.total`). All instances, however, should have their counter metrics monitored, since each counts only what happened on that instance since it started.
+
+Set `eximeebpms.monitoring.snapshot.enabled=true` on a single instance in the cluster and `false` on the rest to avoid redundant gauge polling.
+
+## Reporting Limitations
 
 The extension's counters do not look up EximeeBPMS's history database, which keeps it lightweight and scalable. When an instance restarts or crashes, its counters reset to zero — so counter values in the monitoring system may not be exact. This is acceptable for application monitoring but not for reporting use cases that require exact figures. For exact reporting, use the history database directly or a history event handler — see [History Configuration]({{< ref "/user-guide/process-engine/history/history-configuration.md" >}}).

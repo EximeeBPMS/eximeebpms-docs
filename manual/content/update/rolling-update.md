@@ -18,7 +18,7 @@ Rolling updates are not possible prior to Version `7.5`. Or in other words: the 
 Also note that it is only possible to update from one minor version to the next. For example, it is possible to update from `7.5.3` to `7.6.2` in a rolling fashion but it is not possible to update from `7.5.3` to `7.7.2` in one go.
 Before the rolling update from one minor to another can be executed, the latest patch, of the current used minor version, must be applied to all nodes before proceeding to the next minor version.
 
-The migration of the stored dates to UTC (see [Database Time Zone: Migrating Dates to UTC]({{< ref "/update/database-time-zone.md" >}})) is **not** a rolling change: nodes that start before it and nodes that start after it must not work on the same database at the same time,
+In Enterprise Edition 1.4.4-ee and later, the migration of the stored dates to UTC (see [Database Time Zone: Migrating Dates to UTC]({{< ref "/update/database-time-zone.md" >}})) is **not** a rolling change: nodes that start before it and nodes that start after it must not work on the same database at the same time,
 because they store dates differently. An existing database keeps its local-time storage until it is migrated; a new database uses UTC from the start. A database created or migrated by this version must not be served by nodes of an earlier version: they ignore the marker and would write local times. In the next version the local-time storage is no longer possible: migrate before updating to it.
 
 More considerations for rolling updates can be found at the bottom of this page. Make sure to read them.
@@ -123,6 +123,10 @@ While EximeeBPMS does its best effort to ensure this property, it is not guarant
 During the rolling update process, it is not permitted to use new features of the newer engine version. This means that it is not possible to "roll out" a new version of the BPMN processes or of the application making use of new API methods while also updating the library. The reason for this is that while performing a rolling update, there is a time frame in which both older and newer versions of the process engine library operate on the database concurrently. During this time, usage of new features of the new engine like deployment of a BPMN process with a newly supported symbol would cause problems with the old engine.
 
 ## Long String Variables {#long-string-variables}
+
+{{< note title="Enterprise Edition 1.4.5-ee and later" class="warning" >}}
+Long string variables are available in Enterprise Edition 1.4.5-ee and later.
+{{< /note >}}
 
 In a version with long string support, a `string` variable above the length of the database column is stored in the byte array table (see
 [Long strings]({{< ref "/user-guide/process-engine/variables.md#long-strings" >}})). The database schema does not change, but a

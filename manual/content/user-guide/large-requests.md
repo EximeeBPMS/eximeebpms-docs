@@ -11,6 +11,10 @@ menu:
 
 ---
 
+{{< note title="Enterprise Edition only" class="warning" >}}
+Logging of large requests and the maximum request size are available in Enterprise Edition 1.4.5-ee and later.
+{{< /note >}}
+
 A single request with a very large body, such as process variables carrying documents encoded in base64, can make the engine run out of memory: the body is read and turned into objects several times its size. EximeeBPMS logs every request whose body reaches a threshold, so that such a request can be found in the log, and can reject requests declaring a larger body than a maximum size. The threshold applies to the declared `Content-Length` or, without one, to the bytes read through the request's input stream until the request completes.
 
 This applies to the REST API and the web applications, including their own API, in every distribution: EximeeBPMS Run, Spring Boot, Tomcat and WildFly. The body is never buffered, only counted: the bytes the application reads through the request's input stream, as the REST API does with the bodies it takes, are counted. The filter never changes how a request is handled, so a body the server reads past that stream can go uncounted, depending on the server: through the request's reader, after an asynchronous dispatch of the request, or parsed by the server itself, such as form parameters or multipart parts read with `getParameter` or `getParts` (the web applications' login form, for example). Such a request is still logged and limited by its declared `Content-Length`; without one, it is not logged.

@@ -61,6 +61,10 @@ Incidents can be {{< restref page="createIncident" text="created" tag="Execution
 
 # Reading Incidents with Related Details
 
+{{< note title="Enterprise Edition 1.4.5-ee and later" class="warning" >}}
+Reading incidents with related details, and the process definition key on runtime incidents, are available in Enterprise Edition 1.4.5-ee and later.
+{{< /note >}}
+
 An incident raised in a called process instance is propagated to every calling process instance: the incident on the call activity carries no message or configuration of its own, only the ids of its *cause* incident (one level down) and its *root cause* incident (where the failure happened).
 
 Every incident read with an incident query carries its process definition key (`Incident#getProcessDefinitionKey`). On request, a query also returns what is needed to show and act on an incident without further reads per incident:

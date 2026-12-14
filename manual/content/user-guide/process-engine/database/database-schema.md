@@ -39,7 +39,7 @@ The `ACT_RU_EXECUTION` table contains all current executions. It includes
 information like the process definition, parent execution, business key, the
 current activity and different metadata about the state of the execution.
 
-Since 1.4.5-ee, `START_TIME_` holds the start time on the process-instance row.
+Since 1.4.5-ee (Enterprise Edition only), `START_TIME_` holds the start time on the process-instance row.
 The engine records it even if history is disabled. Child execution rows keep it
 empty. Older instances get a value when the upgrade finds their start time in
 `ACT_HI_PROCINST`. The `ACT_IDX_EXEC_PDEF_START` index supports listing process
@@ -69,7 +69,7 @@ execution and also metadata such as creation time, assignee or due date.
 
 The table is indexed on `PARENT_TASK_ID_` (`ACT_IDX_TASK_PARENT_TASK_ID`), because
 completing or deleting any task looks up its subtasks by that column. SQL Server
-has had the index since Camunda 7.21. The other databases get it in 1.4.4-ee:
+has had the index since Camunda 7.21. The other databases get it in 1.4.4-ee (Enterprise Edition only):
 an existing schema gets it from the patch script
 `$DATABASENAME_engine_1.4_patch_1.4.3_to_1.4.4.sql` or the Liquibase changelog.
 On SQL Server the patch script only writes the schema log. On PostgreSQL and
@@ -142,7 +142,7 @@ The `ACT_RU_BUS_EVT_OBX` table backs [Business Events]({{< ref "/user-guide/proc
 
 There is no foreign key relationship from `ACT_RU_BUS_EVT_OBX` to the core runtime tables — by design, the outbox must survive the deletion of the process instance or task it describes. Delivered rows are removed automatically past their retention period; see [Business Events — Configuration]({{< ref "/user-guide/process-engine/business-events.md" >}}#configuration).
 
-The table is indexed on `PROC_INST_ID_` and `TASK_ID_`, so deleting a process instance's or a standalone task's events does not scan it, and on its undelivered rows (`ACT_IDX_BEO_UNPROCESSED`), which the dispatcher reads in `ID_` order. The `TASK_ID_` index was added in 1.4.2-ee; an existing schema gets it from the patch script `$DATABASENAME_engine_1.4_patch_1.4.1_to_1.4.2_1.sql`, which Liquibase skips when the table does not exist.
+The table is indexed on `PROC_INST_ID_` and `TASK_ID_`, so deleting a process instance's or a standalone task's events does not scan it, and on its undelivered rows (`ACT_IDX_BEO_UNPROCESSED`), which the dispatcher reads in `ID_` order. The `TASK_ID_` index was added in 1.4.2-ee (Enterprise Edition only); an existing schema gets it from the patch script `$DATABASENAME_engine_1.4_patch_1.4.1_to_1.4.2_1.sql`, which Liquibase skips when the table does not exist.
 
 ## Script Violation Log (ACT_RU_SCRIPT_VIOLATION)
 
@@ -163,7 +163,7 @@ The `ACT_RU_SCRIPT_VIOLATION` table stores violation events recorded by [Script 
 
 Older records can be purged automatically by setting `retention-days` in the [Script Guard configuration]({{< ref "/user-guide/process-engine/script-guard.md#configuration" >}}).
 
-The table is indexed on `TIMESTAMP_`, so that cleanup finds expired rows without scanning it. The index was added in 1.4.2-ee; an existing schema gets it from the patch script `$DATABASENAME_engine_1.4_patch_1.4.1_to_1.4.2_2.sql`, which Liquibase skips when the table does not exist.
+The table is indexed on `TIMESTAMP_`, so that cleanup finds expired rows without scanning it. The index was added in 1.4.2-ee (Enterprise Edition only); an existing schema gets it from the patch script `$DATABASENAME_engine_1.4_patch_1.4.1_to_1.4.2_2.sql`, which Liquibase skips when the table does not exist.
 
 {{< note title="Schemas installed from the SQL distribution, 1.2.19-ee to 1.4.1-ee" class="warning" >}}
 The engine create script in `eximeebpms-sql-scripts` of these versions does not create `ACT_RU_SCRIPT_VIOLATION`. In Script Guard's `AUDIT` mode, an operation whose script triggers a rule then fails instead of recording the violation. Start the engine once with `databaseSchemaUpdate` set to `true` and Script Guard not `DISABLED`, which creates the missing table with its index, then skip the `_2` patch script.
@@ -171,7 +171,7 @@ The engine create script in `eximeebpms-sql-scripts` of these versions does not 
 
 When you apply the patch scripts by hand, skip one whose table does not exist: the engine creates `ACT_RU_BUS_EVT_OBX` only with business events enabled and `ACT_RU_SCRIPT_VIOLATION` only when Script Guard is not `DISABLED`, each with its index. On MySQL and MariaDB, `_2` also changes `ACT_RU_SCRIPT_VIOLATION.TIMESTAMP_` from `timestamp(3)` to `datetime(3)`. This rewrites the table, blocking violation writes while it runs, and stores each value in the session time zone, so run it with the time zone the engine's connections use.
 
-The patch script `$DATABASENAME_engine_1.4_patch_1.4.3_to_1.4.4_2.sql` belongs to the change that stores dates in UTC ([Database Time Zone: Migrating Dates to UTC]({{< ref "/update/database-time-zone.md" >}})). On MySQL and MariaDB it changes six history columns from `timestamp` to `datetime`: `ACT_HI_IDENTITYLINK.TIMESTAMP_`, `ACT_HI_OP_LOG.TIMESTAMP_`, `ACT_HI_INCIDENT.CREATE_TIME_` and `END_TIME_`, `ACT_HI_EXT_TASK_LOG.TIMESTAMP_` and `ACT_HI_ADHOC_TURN.TIMESTAMP_`. A `timestamp` column is read and written in the session time zone and rejects the UTC hour that does not exist locally at the start of daylight saving time. The change rewrites those tables, blocking history writes while it runs, so run it with the time zone the engine's connections use. On the other databases the script only records the schema version. Liquibase skips it when the history tables do not exist.
+The patch script `$DATABASENAME_engine_1.4_patch_1.4.3_to_1.4.4_2.sql` (Enterprise Edition only) belongs to the change that stores dates in UTC ([Database Time Zone: Migrating Dates to UTC]({{< ref "/update/database-time-zone.md" >}})). On MySQL and MariaDB it changes six history columns from `timestamp` to `datetime`: `ACT_HI_IDENTITYLINK.TIMESTAMP_`, `ACT_HI_OP_LOG.TIMESTAMP_`, `ACT_HI_INCIDENT.CREATE_TIME_` and `END_TIME_`, `ACT_HI_EXT_TASK_LOG.TIMESTAMP_` and `ACT_HI_ADHOC_TURN.TIMESTAMP_`. A `timestamp` column is read and written in the session time zone and rejects the UTC hour that does not exist locally at the start of daylight saving time. The change rewrites those tables, blocking history writes while it runs, so run it with the time zone the engine's connections use. On the other databases the script only records the schema version. Liquibase skips it when the history tables do not exist.
 
 # Entity Relationship Diagrams
 
@@ -215,6 +215,10 @@ To allow different configurations and to keep the tables more flexible, the hist
 {{< img src="../../img/erd_identity.svg" title="Identity Tables" >}}
 
 ## Replaced ad-hoc turn usage reports
+
+{{< note title="Enterprise Edition only" class="warning" >}}
+The ad-hoc turn-history tables are part of EximeeBPMS Enterprise Edition 1.4.3-ee and later only.
+{{< /note >}}
 
 `ACT_HI_ADHOC_USAGE` stores one immutable model-usage report per worker attempt of
 a REPLACED turn. `ID_` is its idempotency key and `TURN_ID_` references

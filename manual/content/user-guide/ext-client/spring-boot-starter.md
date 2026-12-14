@@ -30,7 +30,7 @@ When the execution waits in an External Task, the Client executes your custom bu
 For instance, the customer's credit score is checked, and if successful, the External Task 
 can be marked as completed and the execution proceeds.
 
-For reusable execution, lock-renewal, queue, executor and HTTP-pool metrics, see [Worker Monitoring]({{< ref "/user-guide/ext-client/monitoring.md" >}}).
+For reusable execution, lock-renewal, queue, executor and HTTP-pool metrics, see [Worker Monitoring]({{< ref "/user-guide/ext-client/monitoring.md" >}}) (Enterprise Edition 1.4.3-ee and later).
 
 # Requirements
 
@@ -272,7 +272,8 @@ Available properties:
         Disables the client-side backoff strategy. When set to
         <code>true</code>, a <code>BackoffStrategy</code> bean is ignored.
         After a failed fetch and lock the client still waits, 500 ms doubling
-        up to 60 s, so only the wait after a successful fetch goes away.<br /><br />
+        up to 60 s, so only the wait after a successful fetch goes away
+        (since 1.4.3-ee, <strong>Enterprise Edition only</strong>).<br /><br />
         <strong>Heads-up:</strong> Please bear in mind that disabling the
         client-side backoff can lead to heavy load situations on the engine side. To
         avoid this, please specify an appropriate <code>async-response-timeout</code>.
@@ -286,6 +287,7 @@ Available properties:
         the client sizes its pool itself: one connection per fetch-and-lock loop plus one
         per core thread of the loop's thread pool, never fewer than 5. See
         <a href="{{< ref "/user-guide/ext-client/_index.md#connections-to-the-engine" >}}">Connections to the engine</a>.
+        Added in 1.4.3-ee, <strong>Enterprise Edition only</strong>.
       </td>
       <td></td>
     </tr>
@@ -297,6 +299,7 @@ Available properties:
         seconds; a long-polling fetch and lock waits its <code>async-response-timeout</code>
         longer. See
         <a href="{{< ref "/user-guide/ext-client/_index.md#request-timeouts" >}}">Request timeouts</a>.
+        Added in 1.4.3-ee, <strong>Enterprise Edition only</strong>.
       </td>
       <td></td>
     </tr>

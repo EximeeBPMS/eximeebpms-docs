@@ -23,7 +23,7 @@ By changing the maximum capacity, the configuration effects all of the following
  * Decision definition
  * Decision requirements definition
  * Form definition
- * BPMN and DMN model instances (BPMN can use a separate capacity; see below)
+ * BPMN and DMN model instances (in Enterprise Edition 1.4.5-ee and later, BPMN can use a separate capacity; see below)
    
 In the process engine configuration one can specify the maximum capacity of the cache. The default value is *1000*. When the process engine is created, this property will be set and all resources will be scanned and deployed accordingly. As an example the maximum capacity could be set to *120* as follows:
 
@@ -38,7 +38,7 @@ In the process engine configuration one can specify the maximum capacity of the 
 
 The limit applies to entries in each cache, not a shared memory budget. The memory in bytes depends on the size of each definition/model.
 
-## Separate BPMN model capacity (Unreleased)
+## Separate BPMN model capacity (Enterprise Edition 1.4.5-ee and later)
 
 Set `bpmnModelInstanceCacheCapacity` before engine construction to limit BPMN model instances independently. Omit it to inherit the configured `cacheCapacity` (default `1000`). An explicit value must be positive; zero or a negative value fails engine startup with `ENGINE-03177`. DMN models and definition caches continue to use `cacheCapacity`.
 
@@ -65,7 +65,7 @@ A custom `DeploymentCache` supplied by the application retains its own sizes.
 
 `100` is an example, not a recommended default. A smaller cache may reduce retained model memory but increases resource reads and parsing when callers request evicted models. Size it using the active model working set, latency, model sizes and heap/GC measurements. It does not bound total heap or the memory retained by executable definitions.
 
-## Process-definition descriptions (Unreleased)
+## Process-definition descriptions (Enterprise Edition 1.4.5-ee and later)
 
 Process-definition queries, including key-based REST lookups, read descriptions directly from deployed BPMN XML without populating the BPMN model cache. Each resource is read once per query, also when it declares several processes. Existing description formatting is preserved. Setting `enableFetchProcessDefinitionDescription=false` skips description reads and leaves descriptions absent as before; the default remains `true`.
 

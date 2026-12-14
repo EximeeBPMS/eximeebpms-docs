@@ -10,11 +10,11 @@ menu:
 
 ---
 
-{{< note title="Renamed in 1.4.0, old names removed" class="warning" >}}
+{{< note title="Renamed in 1.4.0, old names removed in Enterprise Edition 1.4.1-ee" class="warning" >}}
 These methods were named `camunda…` before 1.4.0 (for example
 `camundaAsyncBefore()`, `getCamundaFormKey()`, `setCamundaClass()`). As of
-this release, the old names no longer exist — only the `eximeeBpms…` names
-below work. If you're still calling a `camunda…` method, migrate with a
+Enterprise Edition 1.4.1-ee, the old names no longer exist — only the `eximeeBpms…` names
+below work. In Community Edition 1.4.0 they still exist, deprecated. If you're still calling a `camunda…` method, migrate with a
 mechanical rename, `camundaX` → `eximeeBpmsX` and `getCamundaX` →
 `getEximeeBpmsX`.
 
@@ -298,7 +298,7 @@ System.out.println(Bpmn.convertToString(myProcess));
 This example creates a BPMN containing both semantic elements (e.g., service task etc.) and diagram elements:
 
 {{< note title="Namespace prefix changed in 1.4.2-ee" class="info" >}}
-The output below is what 1.4.2-ee onward produces. Up to and including 1.4.1-ee,
+The output below is what Enterprise Edition 1.4.2-ee onward produces. Up to and including 1.4.1-ee,
 the fluent builder declared the same extension namespace URI under the prefix
 `eximeebpms` (`xmlns:eximeebpms="http://camunda.org/schema/1.0/bpmn"`) and
 emitted `eximeebpms:`-prefixed extension attributes. Only the generated XML

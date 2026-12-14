@@ -272,7 +272,7 @@ Two things worth knowing before you set it:
 - It is **engine-wide**. The same list governs delegates, listeners, conditions and query
   expressions alike, so a bean a service task legitimately needs must be listed — and is
   then reachable from filter expressions too. To separate the two, set
-  `enableBeansInQueryExpressions` to `false`: query expressions then keep the built-in
+  `enableBeansInQueryExpressions` (added in 1.4.2-ee, <strong>Enterprise Edition only</strong>) to `false`: query expressions then keep the built-in
   functions and variables and resolve no beans at all, while process expressions are
   unaffected. See [Custom Code & Security]({{< ref
   "/user-guide/process-engine/securing-custom-code.md" >}}).
@@ -361,7 +361,7 @@ The provided object needs to be a subtype of `org.eximeebpms.bpm.engine.runtime.
 In case you want to rely on allowed package and class names from the engine configuration as well, you can provide a subtype of `org.eximeebpms.bpm.engine.runtime.WhitelistingDeserializationTypeValidator`.
 An implementation of this interface registered as validator will be provided with the defined packages and classes from the engine configuration upon initialization of the engine via `#setAllowedClasses` and `#setAllowedPackages`.
 
-This whitelist applies to process variables deserialized from their stored `ObjectValue` (the scenario above). It does **not** cover Spin's `mapTo(Class)`/`mapTo(String)` object mapping (used directly from scripts, expressions or Java delegates): by default a `mapTo` call maps to whatever type it is given, without consulting the whitelist. If you want `mapTo` to use the same whitelist, additionally enable [`spinMapToTypeValidationEnabled`]({{< ref "/reference/deployment-descriptors/tags/process-engine.md#spinMapToTypeValidationEnabled" >}}); it takes effect only together with `deserializationTypeValidationEnabled` and reuses the same allowed class and package lists. Independently of that flag, where a type name passed to `mapTo(String)` could come from data you do not control, pass a fixed, trusted type instead.
+This whitelist applies to process variables deserialized from their stored `ObjectValue` (the scenario above). It does **not** cover Spin's `mapTo(Class)`/`mapTo(String)` object mapping (used directly from scripts, expressions or Java delegates): by default a `mapTo` call maps to whatever type it is given, without consulting the whitelist. If you want `mapTo` to use the same whitelist, additionally enable [`spinMapToTypeValidationEnabled`]({{< ref "/reference/deployment-descriptors/tags/process-engine.md#spinMapToTypeValidationEnabled" >}}) (added in 1.4.1-ee, <strong>Enterprise Edition only</strong>); it takes effect only together with `deserializationTypeValidationEnabled` and reuses the same allowed class and package lists. Independently of that flag, where a type name passed to `mapTo(String)` could come from data you do not control, pass a fixed, trusted type instead.
 
 {{< note title="Jackson Type Whitelisting" class="info" >}}
   Spin's JSON implementation is based on Jackson. If you configure EximeeBPMS Spin to deserialize polymorphic classes based on type information included in the JSON itself (i.e. where the JSON contains explicit class names), we strongly recommend to additionally enable Jackson's [Whitelisting feature](https://medium.com/@cowtowncoder/jackson-2-10-safe-default-typing-2d018f0ce2ba) starting with version 2.10. EximeeBPMS's whitelisting feature does not cover this case.

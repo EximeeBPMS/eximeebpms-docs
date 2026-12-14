@@ -205,11 +205,15 @@ The following resources are available:
 
 ### Definitions: the key or `*`, never an id {#definition-key-only}
 
+{{< note title="Enterprise Edition 1.4.5-ee and later" class="warning" >}}
+The checks described in this section apply to Enterprise Edition 1.4.5-ee and later. Community Edition 1.4.0 still behaves as described under "Earlier versions" below.
+{{< /note >}}
+
 An authorization on a **process definition**, **decision definition** or **decision requirements definition** names the definition **key** or `*`. It applies to every version of the definition. A definition **id** (one version, for example `invoice:3:4711`) as the resource id grants nothing in every list and every command, with every [check mode](#check-revoke-authorizations); on a process definition, a **job definition** id grants nothing either. The engine does not tell a key from an id when an authorization is saved, so such an authorization is still accepted, but it never takes effect. `isUserAuthorized`, `/authorization/check` and `GET /authentication/me/permissions` answer from the stored authorizations, so an old authorization that names a definition id is still reported there although lists and commands no longer use it. Do not decide from these answers whether a user will see a definition.
 
 Each resource type has its own resource id: a process instance authorization names a process instance, a task authorization a task, a process definition authorization a process definition key. The engine compares a resource id only with the id of its own resource type. For example, a process instance authorization whose resource id is a process definition key grants no process instance, and a process definition authorization whose resource id is the id of a process instance grants no process instance. To let a user read every instance of a definition, grant **Read Instance** on the process definition key; to restrict a user to some instances, grant **Read** on those process instances.
 
-**Changed in the next 1.4 EE release.** Earlier versions also matched a definition id, and a resource id with the column of another resource type, when listing definitions and instances with the default check mode (`authorizationCheckRevokes` `auto` without a revoke authorization, or `never`). The result differed from a single check of the same resource and from `authorizationCheckRevokes=always`. If you created authorizations through the REST API, the legacy Admin or a script with such ids, they stop granting access after the update; the authorizations stay in the database. With authorization enabled, the engine start logs one warning, `ENGINE-03180`, with the number of authorizations on a definition that name a definition id and up to 20 of them (authorization id, resource type, resource id). A resource id that is also the key of a definition of the same type is not reported, because it grants access by that key. This query lists them all (resource types 6, 10 and 14 are process, decision and decision requirements definitions). The two decision conditions need the decision tables, which exist only when DMN is enabled; without DMN, leave them out:
+**Changed in 1.4.5-ee.** Earlier versions also matched a definition id, and a resource id with the column of another resource type, when listing definitions and instances with the default check mode (`authorizationCheckRevokes` `auto` without a revoke authorization, or `never`). The result differed from a single check of the same resource and from `authorizationCheckRevokes=always`. If you created authorizations through the REST API, the legacy Admin or a script with such ids, they stop granting access after the update; the authorizations stay in the database. With authorization enabled, the engine start logs one warning, `ENGINE-03180`, with the number of authorizations on a definition that name a definition id and up to 20 of them (authorization id, resource type, resource id). A resource id that is also the key of a definition of the same type is not reported, because it grants access by that key. This query lists them all (resource types 6, 10 and 14 are process, decision and decision requirements definitions). The two decision conditions need the decision tables, which exist only when DMN is enabled; without DMN, leave them out:
 
 ```sql
 SELECT A.ID_, A.RESOURCE_TYPE_, A.RESOURCE_ID_, A.USER_ID_, A.GROUP_ID_
@@ -366,6 +370,10 @@ Authentication and Authorization are two distinct concepts as explained [here](h
 {{< /note >}}
 
 ## Which permissions does the current user have?
+
+{{< note title="Enterprise Edition 1.4.3-ee and later" class="warning" >}}
+`GET /authentication/me`, `GET /authentication/me/permissions`, `IdentityService#getCurrentUser()` and `AuthorizationService#getCurrentUserPermissions(Resource...)` are available in Enterprise Edition 1.4.3-ee and later.
+{{< /note >}}
 
 A user interface that disables the operations a user is not allowed to run can ask the engine for the user's permissions instead of reading and evaluating authorizations itself. Two [REST API]({{< ref "/reference/rest/_index.md" >}}) operations answer for the currently authenticated user and need no permission beyond being authenticated:
 
@@ -559,7 +567,7 @@ To execute an operation [asynchronously]({{< ref "/user-guide/process-engine/bat
 
 For example, a user without the **Update** permission on the **Process Instance Resource** and granted **Create** permission on the **Batch Resource** can modify multiple process instances asynchronously by creating a batch. However, the user can't execute this operation synchronously.
 
-The seed, execution and monitor jobs of a batch, and their job definitions, have no process definition: the batch protects them. Deleting, retrying, executing, suspending or activating them, changing their priority or due date, and retrying, suspending, activating or re-prioritizing the jobs of their job definitions require **Update** on the Batch Resource (the batch id or `*`), as suspending the batch does. When suspending or activating jobs by a batch job definition, this replaces the previous global **Update** on Process Instance; that grant alone no longer suffices. This applies to retrying them asynchronously too: creating a batch that sets the retries of a batch's jobs also requires **Update** on that batch.
+The seed, execution and monitor jobs of a batch, and their job definitions, have no process definition: the batch protects them (since 1.4.5-ee, **Enterprise Edition only**; see [Security Notice EXBPMS-22](/security/notices/#notice-exbpms-22)). Deleting, retrying, executing, suspending or activating them, changing their priority or due date, and retrying, suspending, activating or re-prioritizing the jobs of their job definitions require **Update** on the Batch Resource (the batch id or `*`), as suspending the batch does. When suspending or activating jobs by a batch job definition, this replaces the previous global **Update** on Process Instance; that grant alone no longer suffices. This applies to retrying them asynchronously too: creating a batch that sets the retries of a batch's jobs also requires **Update** on that batch.
 
 ## Additional Task Permissions
 

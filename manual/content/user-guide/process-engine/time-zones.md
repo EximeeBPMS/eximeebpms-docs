@@ -21,6 +21,10 @@ The EximeeBPMS engine uses the default time zone of the JVM when operating with 
 
 ## Database
 
+{{< note title="Enterprise Edition 1.4.4-ee and later" class="warning" >}}
+UTC date storage in new and migrated databases is available in Enterprise Edition 1.4.4-ee and later. In Community Edition 1.4.0 the engine reads and writes dates in the database in the default time zone of the JVM; the database time zone and the time zone of its sessions are out of scope of the engine and must be configured explicitly, and a JVM time zone without daylight saving time, such as `UTC`, avoids ambiguous timestamps.
+{{< /note >}}
+
 A **new database** stores dates in **UTC**, independent of the time zone of the JVM, of the database server and of its sessions.
 The engine selects this automatically: the schema creation records it in `ACT_GE_PROPERTY` (`eximeebpms.database.time.zone`, value `UTC`) and the engine refuses to start on a database whose recorded zone is not UTC.
 An **existing database** keeps storing dates in the **default time zone of the JVM**, as in earlier versions, until its dates are migrated. That makes timestamps ambiguous when the clocks go back at the end of daylight saving time

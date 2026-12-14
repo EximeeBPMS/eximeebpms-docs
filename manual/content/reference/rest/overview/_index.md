@@ -36,7 +36,7 @@ You may prepend `/engine/{name}` to any of the methods (unless otherwise documen
 
 # REST API v2
 
-**Available from the next 1.4 EE release.** Reads that the new Cockpit needs, and that cannot be added to the existing API without changing an existing operation, are offered in a second API, **v2**, beside the existing one. The existing API is not deprecated and does not change; both are used together.
+**Available in Enterprise Edition 1.4.5-ee and later.** Reads that the new Cockpit needs, and that cannot be added to the existing API without changing an existing operation, are offered in a second API, **v2**, beside the existing one. The existing API is not deprecated and does not change; both are used together.
 
 A v2 operation has the path `/v2/<resource>/search`, for example `/v2/process-definitions/search`, and, like every other method, `/engine/{name}/v2/...` for another engine. All v2 operations are described in the same OpenAPI document, under tags that end in "(v2)". Every v2 read follows one contract:
 

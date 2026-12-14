@@ -187,6 +187,10 @@ All [configuration properties]({{< ref "/user-guide/spring-boot-integration/conf
 
 ## Configuration file validation
 
+{{< note title="Enterprise Edition 1.4.3-ee and later" class="warning" >}}
+The start scripts validate the configuration file in Enterprise Edition 1.4.3-ee and later.
+{{< /note >}}
+
 Before the server starts, the start scripts check that the selected configuration file (`default.yml`, or `production.yml` with `--production`) is valid YAML without duplicate keys. A key may appear only once within the same section, so add new settings to an existing top-level section (for example under the existing `eximeebpms.bpm:`) rather than repeating it further down. An invalid file stops the start with a message such as:
 
 ```
@@ -196,6 +200,10 @@ Invalid Run YAML: /opt/eximeebpms-run/configuration/default.yml (line 56, column
 The script then exits with code 1 without starting the server or opening a browser. The message names only the location, never configuration values. This check covers the selected file only; files added with `spring.config.import` and profile-specific files are still checked when the server starts.
 
 ## Monitoring
+
+{{< note title="Enterprise Edition 1.4.3-ee and later" class="warning" >}}
+The configuration described here applies to Enterprise Edition 1.4.3-ee and later; reading the metrics without a login while `eximeebpms.bpm.run.auth.enabled` is `false` applies from 1.4.5-ee. Community Edition 1.4.0 authenticates none of the Actuator endpoints, see [Security Notice EXBPMS-19](/security/notices/#notice-exbpms-19).
+{{< /note >}}
 
 Run can expose engine metrics for Prometheus at `/actuator/prometheus`. Measurement is disabled in `default.yml` and enabled in `production.yml`; HTTP exposure is configured separately. Both files expose only the Actuator endpoints `health` and `prometheus`. `health` is open. `prometheus` requires a login while `eximeebpms.bpm.run.auth.enabled` is `true`; with `false`, anyone who can reach Run reads the metrics, including with `--webapps` only. Setting it to `true` also requires HTTP Basic authentication for the REST API. Web application login requirements are unchanged. Any other Actuator endpoint you add to `management.endpoints.web.exposure.include` requires an engine administrator, but do not add `*`. See [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#http-export-and-authentication" >}}) for configuration and for who may read the metrics.
 
@@ -533,6 +541,10 @@ are however still accessible on the classpath of EximeeBPMS Run. Consult the [ex
 EximeeBPMS Run supports HTTPS over SSL. To enable it, you will need a valid SSL certificate signed by a trusted provider and stored in a key store file (either .jks or .p12).
 For testing, we included a self-signed certificate. You should not use this in production. To enable it, add the following properties to your configuration file.
 
+{{< note title="Enterprise Edition 1.4.5-ee and later" class="warning" >}}
+The values below apply to the demonstration keystore shipped with Enterprise Edition 1.4.5-ee and later. In Community Edition 1.4.0 the bundled keystore uses the alias and passwords `camunda` instead of `eximeebpms`.
+{{< /note >}}
+
 ```yaml
 server:
   ssl:
@@ -581,6 +593,10 @@ After starting EximeeBPMS Run, you can access the webapps via https://localhost:
 </table>
 
 ## Large requests
+
+{{< note title="Enterprise Edition 1.4.5-ee and later" class="warning" >}}
+Logging and limiting large requests is available in Enterprise Edition 1.4.5-ee and later.
+{{< /note >}}
 
 EximeeBPMS Run logs every request whose body reaches 1 MB, and can reject requests declaring a larger body than a maximum size with `413`. Configure it with the `eximeebpms.bpm.large-request.*` properties; see [Large Requests]({{< ref "/user-guide/large-requests.md" >}}).
 
