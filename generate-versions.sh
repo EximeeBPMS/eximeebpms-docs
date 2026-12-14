@@ -33,6 +33,15 @@ while IFS= read -r version; do
   fi
 done <<< "${VERSIONS}"
 
+while IFS= read -r version; do
+  case "${version}" in
+    *-ee-next)
+      echo "versions.yaml lists \"${version}\": a docs/*-ee-next staging branch is never published (eximeebpms-factory adr/0034)" >&2
+      STATUS=1
+      ;;
+  esac
+done <<< "${VERSIONS}"
+
 if ! grep -qxF "${LATEST}" <<< "${VERSIONS}"; then
   echo "versions.yaml's latest (\"${LATEST}\") is not present in its own versions: list" >&2
   STATUS=1
