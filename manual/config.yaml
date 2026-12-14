@@ -26,7 +26,7 @@ params:
       url: "/security"
   section:
     id: "manual"
-    version: "1.4-ee-next"
+    version: "1.4.0"
   github:
     repositoryName: "EximeeBPMS/eximeebpms-docs"
     branch: "docs/1.4-ee-next/manual"
@@ -40,4 +40,5 @@ outputs:
 
 disableKinds:
 - taxonomy
+
 ...

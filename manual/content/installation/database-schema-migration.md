@@ -12,6 +12,10 @@ menu:
 
 ---
 
+{{< note title="Enterprise Edition only" class="warning" >}}
+Automatic schema migration at engine start and the `schema-migrate` tool are available in Enterprise Edition 1.4.5-ee and later.
+{{< /note >}}
+
 The engine can bring an existing database schema to the version of its library by itself: at engine start with the
 `databaseSchemaUpdate` value `auto`, or before a rollout with the schema migration tool `schema-migrate`. Both apply the
 same upgrade scripts as the [manual and Liquibase routes]({{< ref "/installation/database-schema.md" >}}), including new

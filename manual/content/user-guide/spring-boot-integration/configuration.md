@@ -395,37 +395,37 @@ The available properties are as follows:
 <tr>
 <td rowspan="11"><code>eximeebpms.bpm.database</code></td>
 <td><code>.schema-update</code></td>
-<td>What happens to the schema at start, one of [true, false, create, create-drop, drop-create, auto, validate, off]; see <a href="{{< ref "/user-guide/process-engine/database/database-configuration.md" >}}">Database Configuration</a>. <code>auto</code> migrates an existing schema (<a href="{{< ref "/installation/database-schema-migration.md" >}}">Automatic Schema Migration</a>). Quote <code>'off'</code> in YAML.</td>
+<td>What happens to the schema at start, one of [true, false, create, create-drop, drop-create, auto, validate, off]; see <a href="{{< ref "/user-guide/process-engine/database/database-configuration.md" >}}">Database Configuration</a>. <code>auto</code> migrates an existing schema (<a href="{{< ref "/installation/database-schema-migration.md" >}}">Automatic Schema Migration</a>). Quote <code>'off'</code> in YAML. <code>auto</code>, <code>validate</code> and <code>off</code>: added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td>
 <td><code>true</code></td>
 </tr>
 
 <tr>
 <td><code>.schema-update-allow-destructive-steps</code></td>
-<td>Lets the schema migration run a step that removes a feature with its data (the removal of the CMMN tables in the update to 1.4).</td>
+<td>Lets the schema migration run a step that removes a feature with its data (the removal of the CMMN tables in the update to 1.4). Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td>
 <td><code>false</code></td>
 </tr>
 
 <tr>
 <td><code>.schema-update-ignore-liquibase</code></td>
-<td>Lets the schema migration change a database whose schema is managed with the EximeeBPMS Liquibase changelog.</td>
+<td>Lets the schema migration change a database whose schema is managed with the EximeeBPMS Liquibase changelog. Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td>
 <td><code>false</code></td>
 </tr>
 
 <tr>
 <td><code>.schema-update-online-indexes</code></td>
-<td>How the schema migration builds new indexes: <code>deferred</code> (online where possible, otherwise left for a maintenance window), <code>preferred</code> (online where possible, otherwise plainly), <code>required</code> (online or refused), <code>off</code> (plainly).</td>
+<td>How the schema migration builds new indexes: <code>deferred</code> (online where possible, otherwise left for a maintenance window), <code>preferred</code> (online where possible, otherwise plainly), <code>required</code> (online or refused), <code>off</code> (plainly). Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td>
 <td><code>deferred</code></td>
 </tr>
 
 <tr>
 <td><code>.schema-update-lock-timeout-seconds</code></td>
-<td>How long a node waits for the schema migration lock of a node that stopped responding before its start is refused.</td>
+<td>How long a node waits for the schema migration lock of a node that stopped responding before its start is refused. Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td>
 <td><code>600</code></td>
 </tr>
 
 <tr>
 <td><code>.schema-update-statement-lock-timeout-seconds</code></td>
-<td>How long one statement of the schema migration waits for its table lock before it fails (a failed non-unique online index is deferred only in <code>deferred</code> mode; <code>preferred</code> and <code>required</code> fail the migration).</td>
+<td>How long one statement of the schema migration waits for its table lock before it fails (a failed non-unique online index is deferred only in <code>deferred</code> mode; <code>preferred</code> and <code>required</code> fail the migration). Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td>
 <td><code>30</code></td>
 </tr>
 
@@ -457,7 +457,7 @@ See the <a href="{{<ref "/user-guide/process-engine/database/database-configurat
 
 <tr>
 <td><code>.utc-dates-enabled</code></td>
-<td>Optional override of the automatic date storage: <code>true</code> forces UTC, <code>false</code> forces the time zone of the JVM of an existing database that has not been migrated (a database already marked UTC refuses it, unless the JVM runs in UTC), unset selects automatically (UTC for a new schema and for a schema marked UTC by the migration, the time zone of the JVM for an existing unmarked database). Existing databases are migrated with the scripts, see <a href="{{<ref "/update/database-time-zone.md" >}}">Database Time Zone: Migrating Dates to UTC</a>.</td>
+<td>Optional override of the automatic date storage: <code>true</code> forces UTC, <code>false</code> forces the time zone of the JVM of an existing database that has not been migrated (a database already marked UTC refuses it, unless the JVM runs in UTC), unset selects automatically (UTC for a new schema and for a schema marked UTC by the migration, the time zone of the JVM for an existing unmarked database). Existing databases are migrated with the scripts, see <a href="{{<ref "/update/database-time-zone.md" >}}">Database Time Zone: Migrating Dates to UTC</a>. Added in 1.4.4-ee, <strong>Enterprise Edition only</strong>.</td>
 <td><i>unset (automatic)</i></td>
 </tr>
 
@@ -540,7 +540,7 @@ See the <a href="{{<ref "/user-guide/spring-boot-integration/the-spring-event-br
 <td><code>0</code></td>
 </tr>
 
-<tr><td colspan="4"><b>String Variable</b></td></tr>
+<tr><td colspan="4"><b>String Variable</b> (added in 1.4.5-ee, <strong>Enterprise Edition only</strong>)</td></tr>
 <tr>
 <td rowspan="4"><code>eximeebpms.bpm.string-variable</code></td>
 <td><code>.long-values-enabled</code></td>
@@ -972,7 +972,7 @@ When setting to <code>/</code>, the legacy behavior of EximeeBPMS Spring Boot St
   <td>Configures the URI the user is redirected after SSO logout from the provider.</td>
   <td><code>{baseUrl}</code></td>
 </tr>
-<tr><td colspan="4"><b>Task Description</b></td></tr>
+<tr><td colspan="4"><b>Task Description</b> (added in 1.4.5-ee, <strong>Enterprise Edition only</strong>)</td></tr>
 <tr>
   <td rowspan="2"><code>eximeebpms.bpm.task-description</code></td>
   <td><code>.overflow</code></td>
@@ -1030,6 +1030,10 @@ eximeebpms:
 ```
 
 ## Large Requests
+
+{{< note title="Enterprise Edition 1.4.5-ee and later" class="warning" >}}
+Logging and limiting large requests is available in Enterprise Edition 1.4.5-ee and later.
+{{< /note >}}
 
 The REST API and the web applications log every request whose body reaches 1 MB and can reject requests declaring a larger body than a maximum size, configured with `eximeebpms.bpm.large-request.log-enabled`, `.log-threshold` and `.max-size`. The filter covers every endpoint of the application, including its own controllers, and `max-size` rejects their requests too. See [Large Requests]({{< ref "/user-guide/large-requests.md" >}}).
 

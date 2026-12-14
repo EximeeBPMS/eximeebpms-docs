@@ -257,7 +257,7 @@ Default value is <code>false</code>.
 <td>
 Sets the value for process engine <a href="{{< ref "/user-guide/process-engine/database/database-configuration.md">}}">database schema creation</a>.
 <p>
-<strong>Values:</strong> <code>false</code>, <code>true</code>, <code>create</code>, <code>create-drop</code>, <code>drop-create</code>, <code>auto</code>, <code>validate</code>, <code>off</code>. <code>NO_CHECK</code> and <code>noop</code> remain accepted as deprecated aliases of <code>off</code>, with a warning. Any other value stops the start.
+<strong>Values:</strong> <code>false</code>, <code>true</code>, <code>create</code>, <code>create-drop</code>, <code>drop-create</code>, <code>auto</code>, <code>validate</code>, <code>off</code>. <code>NO_CHECK</code> and <code>noop</code> remain accepted as deprecated aliases of <code>off</code>, with a warning. Any other value stops the start. <code>auto</code>, <code>validate</code> and <code>off</code>, and stopping the start on an unknown value: since 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 </p>
 </td>
 </tr>
@@ -340,6 +340,7 @@ Default value is <code>false</code>.
 <td>
 If set to <code>false</code>, expressions in queries — including those stored in a filter — resolve the built-in functions and variables but no beans. For details, see the section on <a href="{{< ref "/user-guide/process-engine/securing-custom-code.md">}}">security considerations for custom code</a> in the user guide.
 Default value is <code>true</code>.
+Added in 1.4.2-ee, <strong>Enterprise Edition only</strong>.
 </td>
 </tr>
 
@@ -356,25 +357,25 @@ Default value is <code>true</code>.
 </tr>
   
 <tr>
-<td><code>bpmnModelInstanceCacheCapacity</code> (Unreleased)</td>
+<td><code>bpmnModelInstanceCacheCapacity</code> (Enterprise Edition 1.4.5-ee and later)</td>
 <td>Integer</td>
 <td>Optional positive capacity for BPMN model entries only. Unset inherits <code>cacheCapacity</code> (default 1000). Zero/negative explicit values fail startup. Set before engine construction; a supplied custom <code>DeploymentCache</code> retains its own capacities. See <a href="{{< ref "/user-guide/process-engine/deployment-cache.md">}}">Deployment Cache</a> for configuration and memory/latency tradeoffs.</td>
 </tr>
 
 <tr>
-<td><code>processDefinitionDescriptionCacheCapacity</code> (Unreleased)</td>
+<td><code>processDefinitionDescriptionCacheCapacity</code> (Enterprise Edition 1.4.5-ee and later)</td>
 <td>Integer</td>
 <td>Optional capacity of the process-definition description text cache. Unset inherits <code>cacheCapacity</code> (default 1000); <code>0</code> disables it; a negative value fails startup (<code>ENGINE-03178</code>). Set before engine construction; a supplied custom <code>DeploymentCache</code> keeps its own limits. Size it to at least the number of definitions one query returns. See <a href="{{< ref "/user-guide/process-engine/deployment-cache.md">}}">Deployment Cache</a>.</td>
 </tr>
 
 <tr>
-<td><code>processDefinitionDescriptionCacheMaxCharacters</code> (Unreleased)</td>
+<td><code>processDefinitionDescriptionCacheMaxCharacters</code> (Enterprise Edition 1.4.5-ee and later)</td>
 <td>Long</td>
 <td>Total character budget (UTF-16 code units) of that cache. Default 1048576; <code>0</code> disables the cache; a negative value fails startup (<code>ENGINE-03178</code>).</td>
 </tr>
 
 <tr>
-<td><code>maxExecutionsPerProcessInstance</code> (Unreleased)</td>
+<td><code>maxExecutionsPerProcessInstance</code> (Enterprise Edition 1.4.5-ee and later)</td>
 <td>Integer</td>
 <td>Optional upper bound of executions in one process instance. Before the engine creates a concurrent execution (for a non-interrupting boundary event, an event sub-process or a parallel gateway fork), it counts the executions of that instance, taking into account the executions the current command has already created and removed; at or above the limit the command fails with <code>ENGINE-03181</code>. A timer then fails and ends as an incident instead of growing the instance further. The limit is approximate: the check runs before each creation and one creation can add two executions, so an instance can end one execution above the limit; the check takes no lock of its own, so commands that run at the same time in different scopes of one instance (for example forks in different sub-processes, or in different inner instances of a multi-instance activity) can each pass it and together exceed the limit by more than one execution, the excess growing with the number of such commands running at once, while commands that change the same scope usually fail on optimistic locking instead; and the count includes every execution of the instance, not only the concurrent ones. The check applies to creating a concurrent execution. The inner instances of a parallel multi-instance activity and of an ad-hoc sub-process are created directly and are not checked, but a fork or a non-interrupting event inside them is. Once an instance is at or above the limit, any command that would create a concurrent execution in it (completing a task before a fork, correlating a message, process instance modification) fails. To recover, raise the limit, or bring the number of executions below it by cancelling unneeded activity instances in a separate command (for example with process instance modification), or remove the process instance. Default: not set, or zero or negative, means no limit.</td>
 </tr>
@@ -383,7 +384,7 @@ Default value is <code>true</code>.
 <td><code>enableFetchProcessDefinitionDescription</code></td>
 <td>Boolean</td>
 <td>
-If set to <code>false</code>, process-definition queries skip description enrichment. With <code>true</code>, descriptions are read from deployed BPMN XML. In the unreleased version, this no longer loads or caches a full BPMN model; resource reads are grouped within each query and the description text is kept in a bounded cache.
+If set to <code>false</code>, process-definition queries skip description enrichment. With <code>true</code>, descriptions are read from deployed BPMN XML. In Enterprise Edition 1.4.5-ee and later, this no longer loads or caches a full BPMN model; resource reads are grouped within each query and the description text is kept in a bounded cache.
 Default value is <code>true</code>.
 <p>
 <strong>Values:</strong> <code>true</code>, <code>false</code> (Boolean).
@@ -598,6 +599,7 @@ Default is <code><strong>true</strong></code>, but this has to be disabled for s
 <td>
 Optional override of the automatic date storage: <code>true</code> forces UTC, <code>false</code> forces the time zone of the JVM of an existing database that has not been migrated (a database already marked UTC refuses it, unless the JVM runs in UTC). When not set the engine selects automatically: UTC for a new schema and for a schema marked UTC by the migration, the time zone of the JVM for an existing database without a marker.
 See <a href="{{<ref "/update/database-time-zone.md" >}}">Database Time Zone: Migrating Dates to UTC</a>.
+Added in 1.4.4-ee, <strong>Enterprise Edition only</strong>.
 </td>
 </tr>
 <tr>
@@ -842,6 +844,7 @@ Default value: <code>true</code>
 <td>Boolean</td>
 <td>
 Store a <code>string</code> variable that does not fit the <code>TEXT_</code> column of the database in the byte array table. When <code>false</code>, writing such a text fails with <code>ENGINE-03170</code>; texts already stored stay readable. See <a href="{{< ref "/user-guide/process-engine/variables.md#long-strings" >}}">Long strings</a>. Default value: <code>true</code>
+Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 </td>
 </tr>
 
@@ -850,6 +853,7 @@ Store a <code>string</code> variable that does not fit the <code>TEXT_</code> co
 <td>Integer</td>
 <td>
 The longest <code>string</code> variable the engine accepts, in characters. A longer text fails with <code>ENGINE-03171</code>. It applies to new writes only. Default value: <code>null</code> (no limit of the engine; the limits of the database apply).
+Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 </td>
 </tr>
 
@@ -858,6 +862,7 @@ The longest <code>string</code> variable the engine accepts, in characters. A lo
 <td>Integer</td>
 <td>
 Expert setting: the longest text that stays in the <code>TEXT_</code> column, in the unit of the database. It may lower the limit of the database. A higher value is refused at engine start (<code>ENGINE-03169</code>) unless <code>longStringVariableThresholdForced</code> is <code>true</code>. Default value: <code>null</code> (the limit of the database).
+Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 </td>
 </tr>
 
@@ -866,6 +871,7 @@ Expert setting: the longest text that stays in the <code>TEXT_</code> column, in
 <td>Boolean</td>
 <td>
 Accept a <code>longStringVariableThreshold</code> above the limit of the database, for a schema whose <code>TEXT_</code> columns were widened by hand. The engine trusts the schema: with a column that is not wider, the database refuses the longer values. Default value: <code>false</code>
+Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 </td>
 </tr>
 
@@ -890,6 +896,7 @@ Sets if validation of types should be performed before JSON and XML deserializat
 <td>Boolean</td>
 <td>
 Sets if the deserialization type whitelist is additionally applied to Spin's <code>mapTo(Class)</code>/<code>mapTo(String)</code> object mapping, on top of the <code>ObjectValue</code> process-variable deserialization it always covers. Only takes effect when <code>deserializationTypeValidationEnabled</code> is also <code>true</code>, and reuses the same <code>deserializationAllowedPackages</code>/<code>deserializationAllowedClasses</code> lists. See <a href="{{< ref "/user-guide/security.md#jsonxml-serialized-objects-using-spin" >}}">Security Instructions</a> for further information. Default value: <code>false</code>
+Added in 1.4.1-ee, <strong>Enterprise Edition only</strong>.
 </td>
 </tr>
   
@@ -921,6 +928,7 @@ Sets the allowed class names of types that are analyzed before JSON and XML dese
 <td>String</td>
 <td>
   What happens when a task description evaluated from the <code>documentation</code> of the model does not fit the description column of the database (4000, on Oracle 2000, in the unit of the database). <code>truncate</code> stores the beginning of the text, ends it with the <a href="#taskDescriptionTruncationMarker">truncation marker</a> and logs the warning <code>ENGINE-03188</code>. <code>fail</code> refuses the description. The API rejects descriptions that exceed the database column limit. Default value: <code>truncate</code>. Any other value stops the engine at start.
+Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 </td>
 </tr>
 
@@ -929,6 +937,7 @@ Sets the allowed class names of types that are analyzed before JSON and XML dese
 <td>String</td>
 <td>
   The text that ends a truncated task description. It counts within the limit, so it must be shorter than the limit. Empty for no marker. Default value: <code>… [truncated]</code>.
+Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 </td>
 </tr>
 

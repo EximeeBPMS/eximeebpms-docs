@@ -36,7 +36,7 @@ Run EximeeBPMS in every Java-runnable environment. EximeeBPMS is supported with 
 * Apache Tomcat 11.0 (Tomcat 9.0 support removed in Community Edition as of 1.4.0, having been deprecated since 1.3.0; already removed in Enterprise Edition as of 1.2.18-ee — see the [Tech Stack matrix]({{< ref "/introduction/tech-stack.md" >}}))
   * The `eximeebpms-bpm-tomcat` **distribution** ships and is supported on Tomcat 11.0. The **web application archives** (`eximeebpms-webapp-tomcat-jakarta`, `eximeebpms-engine-rest-jakarta`) also deploy and run on a Tomcat **10.1** container you manage yourself — verified against Tomcat 10.1.50 on 2026-09-15; both declare a Servlet 3.0 descriptor and use no Servlet 6.1 feature.
 * JBoss EAP 7.4 / 8.0
-* WildFly Application Server 42.0 (see the [Tech Stack matrix]({{< ref "/introduction/tech-stack.md" >}}) for the exact patch release)
+* WildFly Application Server 42.0 in Enterprise Edition 1.4.3-ee and later; 41.0 in Community Edition 1.4.0 (see the [Tech Stack matrix]({{< ref "/introduction/tech-stack.md" >}}) for the exact patch release)
 
 ## Enterprise monitoring since 1.4.3-ee
 
@@ -53,13 +53,13 @@ for setup and lifecycle requirements.
 
 ## Supported Database Products
 
-* MySQL 8.0 / 8.4
-* MariaDB 11.4 / 12.3 (long-term support releases; MariaDB is served by the MySQL dialect)
+* MySQL 8.0 / 8.4 (8.4: <strong>Enterprise Edition</strong>; Community Edition 1.4.0 declares 8.0)
+* MariaDB 11.4 / 12.3 (long-term support releases; MariaDB is served by the MySQL dialect). Added in 1.4.1-ee, <strong>Enterprise Edition only</strong>.
 * Oracle 19c / 23ai
 * IBM DB2 11.5 (excluding IBM z/OS for all versions)
-* PostgreSQL 14 / 15 / 16 / 17 / 18
+* PostgreSQL 14 / 15 / 16 / 17 / 18 (18: <strong>Enterprise Edition</strong>; Community Edition 1.4.0 declares 14 to 17)
 * Amazon Aurora PostgreSQL compatible with PostgreSQL 14 / 15 / 16
-* Microsoft SQL Server 2017 / 2019 / 2022 / 2025 (see [Configuration Note]({{< ref "/user-guide/process-engine/database/mssql-configuration.md" >}}))
+* Microsoft SQL Server 2017 / 2019 / 2022 / 2025 (2025: <strong>Enterprise Edition</strong>; Community Edition 1.4.0 declares 2017 to 2022; see [Configuration Note]({{< ref "/user-guide/process-engine/database/mssql-configuration.md" >}}))
 * Microsoft Azure SQL with EximeeBPMS-supported SQL Server compatibility levels 
   (see [Configuration Note]({{< ref "/user-guide/process-engine/database/mssql-configuration.md#azure-sql-compatibility-levels-supported-by-camunda" >}})): 
   * SQL Server on Azure Virtual Machines
@@ -82,8 +82,8 @@ to plan a move.
 |---|---|---|
 | MySQL 8.0 | 2026-04-30 | **Deprecated** — already past end of life, planned for removal in a future release. Use 8.4. |
 | MySQL 8.4 | 2032-04-30 | LTS. Extended support only from 2029-04-30. |
-| MariaDB 11.4 | 2029-05-29 | LTS. |
-| MariaDB 12.3 | 2029-06-12 | LTS. Rolling releases such as 13.0 are deliberately not declared — they are superseded within months. |
+| MariaDB 11.4 | 2029-05-29 | LTS. Enterprise Edition only. |
+| MariaDB 12.3 | 2029-06-12 | LTS. Enterprise Edition only. Rolling releases such as 13.0 are deliberately not declared — they are superseded within months. |
 | Oracle 19c | 2029-12-31 | |
 | Oracle 23ai | 2031-12-31 | |
 | IBM DB2 11.5 | 2027-04-30 | IBM's current line is 12.1; it is not declared here. |
@@ -103,6 +103,10 @@ provider schedules rather than the PostgreSQL and SQL Server dates above; check 
 own lifecycle documentation for the version your instance runs.
 
 ## Verified in continuous integration
+
+{{< note title="Enterprise Edition 1.4.2-ee and later" class="warning" >}}
+The matrix and the verification described in this section are those of the Enterprise Edition from 1.4.2-ee onward. For Community Edition 1.4.0, the integration suites ran nightly against H2 and PostgreSQL (`postgres:13`), against MySQL and SQL Server on request only, and not against Oracle or IBM DB2.
+{{< /note >}}
 
 "Supported" above and "exercised by our automated tests" are not the same list, and this section states the
 difference rather than leaving it to be inferred. Everything in the list above is supported; the table below
@@ -159,12 +163,12 @@ Clustered or replicated databases are supported given the following conditions. 
 
 # Java
 
-* Java 21 and Java 25, in both editions. The Community Edition baseline moved from 17 to 21 in 1.4.0, matching the Enterprise Edition; JDK 25 was added as a supported runtime alongside it (see the [Tech Stack matrix]({{< ref "/introduction/tech-stack.md" >}})). Compatibility is tested with Eclipse Temurin JDK.
+* Java 21 and Java 25. The Community Edition baseline moved from 17 to 21 in 1.4.0, matching the Enterprise Edition; JDK 25 was added as a supported runtime alongside it (see the [Tech Stack matrix]({{< ref "/introduction/tech-stack.md" >}})). Compatibility is tested with Eclipse Temurin JDK. Java 25 support is declared for the <strong>Enterprise Edition</strong>; Community Edition 1.4.0 declares Java 21, with JDK 25 verified in CI only.
 
 {{< note title="Supported runtime vs. build target" class="info" >}}
 EximeeBPMS is compiled to **Java 21 bytecode** and runs on both **JDK 21** and **JDK 25** — the supported runtime and the build target are separate. Running on JDK 25 requires no change on your side: a JDK 25 JVM executes Java 21 bytecode.
 
-The published [Docker images]({{< ref "/installation/docker.md" >}}) ship a JDK 25 runtime.
+The published Enterprise Edition [Docker images]({{< ref "/installation/docker.md" >}}) ship a JDK 25 runtime. The Community Edition 1.4.1 Run image ships JDK 21.
 {{< /note >}}
 
 

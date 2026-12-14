@@ -623,6 +623,10 @@ Embedded/Event/Transaction sub processes can be mapped interchangeably. For exam
 
 ### Ad-hoc Subprocess
 
+{{< note title="Enterprise Edition only" class="warning" >}}
+The ad-hoc subprocess is executed by EximeeBPMS Enterprise Edition only; migrating an instance with an active ad-hoc subprocess is available from 1.4.5-ee.
+{{< /note >}}
+
 An active [ad-hoc subprocess]({{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md#process-instance-migration" >}})
 is migrated as it is, with its inner flows, event subprocesses, open decision task and pending jobs. It maps only to
 an ad-hoc subprocess in the same mode, with the same output collection and in the same flow scope; elements cannot be

@@ -186,7 +186,7 @@ The artifact is instead obtained from the private Enterprise Edition repository,
 {{< /enterprise >}}
 
 
-Both web applications log requests whose body reaches 1 MB and can reject too large requests; to change that, edit the `eximeebpms-large-request` filter in their `WEB-INF/web.xml`, see [Large Requests]({{< ref "/user-guide/large-requests.md" >}}).
+Both web applications log requests whose body reaches 1 MB and can reject too large requests; to change that, edit the `eximeebpms-large-request` filter in their `WEB-INF/web.xml`, see [Large Requests]({{< ref "/user-guide/large-requests.md" >}}). Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 
 
 ### EximeeBPMS Connect Plugin

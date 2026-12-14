@@ -15,7 +15,7 @@ The **EximeeBPMS External Task Client** allows you to set up remote service task
 as well as [JavaScript](https://github.com/camunda/camunda-external-task-client-js) implementation.
 
 {{< note title="" class="info" >}}
-For metrics measured inside the worker (execution, renewals, queues and resource pools), see [Worker Monitoring]({{< ref "/user-guide/ext-client/monitoring.md" >}}).
+For metrics measured inside the worker (execution, renewals, queues and resource pools), see [Worker Monitoring]({{< ref "/user-guide/ext-client/monitoring.md" >}}) (Enterprise Edition 1.4.3-ee and later).
 
 For engine-side metrics on external tasks served to this client (created, ended, currently open, currently failing), see [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#external-tasks" >}}).
 {{< /note >}}
@@ -100,6 +100,10 @@ ExternalTaskClient client = ExternalTaskClient.create()
 
 #### Locks of queued tasks
 
+{{< note title="Enterprise Edition 1.4.3-ee and later" class="warning" >}}
+The behavior described in this section is available in Enterprise Edition 1.4.3-ee and later.
+{{< /note >}}
+
 The engine locks a task when it is fetched, also when the task then waits in the queue for a thread. So that the waiting does not use up the lock, a handler starts with at least 90 % of its lock duration:
 
 * While a task waits, the client renews its lock each time half of it has elapsed (with a `maxFetchedTasksMultiplier` above 1), on up to 4 threads per thread pool, each renewal waiting for the engine at most half of the lock that is left.
@@ -135,6 +139,10 @@ Each distinct `ThreadPoolExecutor` instance gets its own independent fetch-and-l
 
 #### Connections to the engine
 
+{{< note title="Enterprise Edition 1.4.3-ee and later" class="warning" >}}
+The behavior described in this section is available in Enterprise Edition 1.4.3-ee and later.
+{{< /note >}}
+
 With long polling (`asyncResponseTimeout`), every fetch-and-lock loop holds one connection to the engine for the whole poll, and the worker threads need connections of their own to complete tasks, report failures and extend locks. The client therefore sizes its connection pool itself: one connection per fetch-and-lock loop plus one per core thread of the loop's thread pool, one per thread renewing the locks of queued tasks when `maxFetchedTasksMultiplier` is above 1 (one per core thread of the loop's thread pool, at most 4), and never fewer than 5. A client with the default single-threaded pool keeps 5 connections; the two pools above, 10 and 2 core threads with a multiplier of 1.5, get (1 + 10 + 4) + (1 + 2 + 2) = 20.
 
 A larger pool also lets more requests reach the engine at once: a client with `threadPoolSize(50)` opens up to 51 connections, and the engine's server threads and database connection pool have to carry that load. To set a fixed size instead, for example `5` to keep the limit of earlier versions, use `maxConnectionsPerRoute`:
@@ -150,6 +158,10 @@ ExternalTaskClient client = ExternalTaskClient.create()
 Neither applies when [`customizeHttpClient`](#accessing-the-internal-apache-httpclientbuilder) sets a connection manager of its own; size that one yourself.
 
 #### Request timeouts
+
+{{< note title="Enterprise Edition 1.4.3-ee and later" class="warning" >}}
+The behavior described in this section is available in Enterprise Edition 1.4.3-ee and later.
+{{< /note >}}
 
 Every request to the engine has a time limit:
 
@@ -179,11 +191,15 @@ The lock duration can only be extended, if the External Task is currently locked
 ### Unlocking Tasks
 If an External Task is supposed to be unlocked so that other clients are allowed to fetch and lock this task again,
 an `unlock` method can be called. The External Task can only be unlocked, if the task is currently locked by the client:
-the client sends its worker id, and the engine refuses to unlock a task another worker has locked in the meantime, for example
+since 1.4.3-ee (**Enterprise Edition only**), the client sends its worker id, and the engine refuses to unlock a task another worker has locked in the meantime, for example
 after this client's lock expired. The `unlock` method then throws a `BadRequestException`, and the other worker keeps its lock.
 It also throws when the task is no longer locked at all, for example when it was unlocked before.
 
 ### Acquisition Health and Recovery
+
+{{< note title="Enterprise Edition 1.4.3-ee and later" class="warning" >}}
+The behavior described in this section is available in Enterprise Edition 1.4.3-ee and later.
+{{< /note >}}
 
 For the Java client, `isActive()` returns `true` when the client is started and every registered fetch-and-lock loop is running. If one loop fails, it returns `false`, even when other thread pools continue to fetch and handle tasks. Waiting for backoff or executor capacity is normal activity. A started client without subscriptions is also active. This method does not check engine connectivity or the health of task handlers.
 
@@ -212,12 +228,12 @@ client.stop();
 
 #### What happens during stop()
 
-1. The fetch-and-lock acquisition loop stops — no new tasks are fetched. A long-polling fetch-and-lock request still waiting for the engine's response is cancelled, so `stop()` does not wait up to the `asyncResponseTimeout`. Tasks the engine still locks for the cancelled request become available again when their lock expires.
+1. The fetch-and-lock acquisition loop stops — no new tasks are fetched. Since 1.4.3-ee (**Enterprise Edition only**), a long-polling fetch-and-lock request still waiting for the engine's response is cancelled, so `stop()` does not wait up to the `asyncResponseTimeout`. Tasks the engine still locks for the cancelled request become available again when their lock expires.
 2. Tasks already executing in the thread pool are **not interrupted** — they are allowed to finish.
 3. Tasks that were fetched and placed in the queue but not yet started are sent an **unlock** request to the engine, making them immediately available to other clients.
-4. The client waits up to 10 seconds per loop for dispatched task executions to finish. `stop()` can return with handlers still in flight after that limit. It does not shut down caller-supplied executors.
+4. Since 1.4.3-ee (**Enterprise Edition only**), the client waits up to 10 seconds per loop for dispatched task executions to finish. `stop()` can return with handlers still in flight after that limit. It does not shut down caller-supplied executors.
 
-`stop()` can also be called from code running on the acquisition thread, such as a custom `BackoffStrategy`. It then does not wait; each loop unlocks its queued tasks and waits for its running handlers itself when it exits. Opening or closing a subscription while `stop()` is in progress does not block. `start()` cannot be called from the acquisition thread: it throws `IllegalStateException` and the client stays stopped; start it again from another thread.
+Since 1.4.3-ee (**Enterprise Edition only**), `stop()` can also be called from code running on the acquisition thread, such as a custom `BackoffStrategy`. It then does not wait; each loop unlocks its queued tasks and waits for its running handlers itself when it exits. Opening or closing a subscription while `stop()` is in progress does not block. `start()` cannot be called from the acquisition thread: it throws `IllegalStateException` and the client stays stopped; start it again from another thread.
 
 If the thread calling `stop()` is interrupted while joining the acquisition thread, the loop still unlocks its queued tasks when it exits. `start()` cannot launch another acquisition thread before the previous one has stopped.
 
@@ -299,6 +315,10 @@ Hence situations like the following can be reported:
 For more details, please check the documentation related to the client of interest.
 
 #### Failed fetch and lock
+
+{{< note title="Enterprise Edition 1.4.3-ee and later" class="warning" >}}
+The behavior described in this section is available in Enterprise Edition 1.4.3-ee and later.
+{{< /note >}}
 
 When the Java client cannot fetch and lock tasks, it logs the series of failures once rather than every attempt:
 
@@ -498,9 +518,9 @@ The Java client supports parallel task execution via a configurable thread pool 
 
 For long-running tasks (more than 30 seconds), consider fetching tasks one at a time (`maxTasks = 1`) and adjusting the Long Polling interval to your needs (e.g. `asyncResponseTimeout = 60000` ms).
 
-The Java client supports exponential backoff with a default initial delay of 500 ms, factor 2, and a maximum of 60 000 ms. These values can be tuned via `ExponentialBackoffStrategy`, except for the wait after a failed fetch (below).
+The Java client supports exponential backoff with a default initial delay of 500 ms, factor 2, and a maximum of 60 000 ms. These values can be tuned via `ExponentialBackoffStrategy`, except, in Enterprise Edition 1.4.3-ee and later, for the wait after a failed fetch (below).
 
-After a failed fetch and lock, or any other exception in the fetch loop, the client always waits at least 500 ms, doubling up to 60 000 ms while fetching keeps failing; the next successful fetch ends this pause. It also applies with the backoff strategy disabled or with a strategy that waits less, so an unreachable engine is not asked again thousands of times a second. This floor cannot be lowered: a strategy tuned to wait less after errors, for example `new ExponentialBackoffStrategy(100, 2, 5000)`, waits up to 60 000 ms after a failure, so a worker can take up to a minute to resume after an engine restart. `ExponentialErrorBackoffStrategy` waits only after a failed fetch and suits Long Polling, where an empty answer has already waited at the engine.
+Since 1.4.3-ee (**Enterprise Edition only**), after a failed fetch and lock, or any other exception in the fetch loop, the client always waits at least 500 ms, doubling up to 60 000 ms while fetching keeps failing; the next successful fetch ends this pause. It also applies with the backoff strategy disabled or with a strategy that waits less, so an unreachable engine is not asked again thousands of times a second. This floor cannot be lowered: a strategy tuned to wait less after errors, for example `new ExponentialBackoffStrategy(100, 2, 5000)`, waits up to 60 000 ms after a failure, so a worker can take up to a minute to resume after an engine restart. `ExponentialErrorBackoffStrategy` waits only after a failed fetch and suits Long Polling, where an empty answer has already waited at the engine.
 
 ## AI Agent Conversation Storage
 

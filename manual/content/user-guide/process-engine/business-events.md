@@ -83,7 +83,7 @@ Retrying a failed `BusinessEventPublishResult` is **Enterprise Edition** behavio
 
 # Event Order
 
-The dispatcher reads the outbox in the order rows were written, so a publisher receives the business events of a change in the order the engine recorded them. From 1.4.1-ee onward, that order matches the order in which the engine records the same occurrences in [history]({{< ref "/user-guide/process-engine/history/_index.md" >}}). In particular:
+The dispatcher reads the outbox in the order rows were written, so a publisher receives the business events of a change in the order the engine recorded them. From 1.4.1-ee onward (Enterprise Edition), that order matches the order in which the engine records the same occurrences in [history]({{< ref "/user-guide/process-engine/history/_index.md" >}}). In particular:
 
 * `process-instance:start` is always the first event of a process instance. It comes before the `variable-instance:create` events for the variables passed at start, the `form-property:form-property-update` events of a submitted start form, the `job:create` events of process-level timers, and anything a process-level `start` execution listener does. This also holds when the start event is `asyncBefore`: the start event is written in the transaction that starts the instance, not when the asynchronous continuation runs.
 * `task-instance:complete` and `task-instance:delete` come after anything the task's own `complete`/`delete` task listeners do (for example, setting variables). They also come after the `identity-link` and `variable-instance:delete` events for the task's own identity links and local variables.
@@ -96,7 +96,7 @@ Up to and including 1.4.0 and 1.3.3-ee, `process-instance:start` was written aft
 
 A few events deliberately differ from history:
 
-* `job:fail` is published **once**, when a job has exhausted its retries, and again each time a job that already has none fails (for example when executed manually). History records every failed attempt. It is written in the transaction that records the failure, right before the `incident:create` of the failed-job incident, and its `jobRetries` is `0`.
+* `job:fail` is published **once**, when a job has exhausted its retries, and again each time a job that already has none fails (for example when executed manually). History records every failed attempt. It is written in the transaction that records the failure, right before the `incident:create` of the failed-job incident, and its `jobRetries` is `0` (since 1.4.4-ee, **Enterprise Edition only**).
 * `task-instance:update` is published for every task update as it happens. History records one combined update at the end of the command.
 * Ending a task publishes `identity-link-delete:delete-identity-link` for each of its identity links. History keeps them.
 
@@ -248,10 +248,10 @@ eximeebpms:
   <tr><td><code>disabled-event-types</code></td><td>empty</td><td>Denylist of published event types, applied after <code>enabled-event-types</code> and taking precedence over it. Added in 1.4.1-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>dispatch-interval-ms</code></td><td><code>5000</code></td><td>Base scheduled delay after a dispatcher cycle finishes before the next cycle polls the outbox for undelivered events; scheduling latency can add time. When business events are enabled, a value of 0 or below stops the engine start from 1.4.5-ee (<code>ENGINE-00028</code>); earlier releases failed later in the start with an <code>IllegalArgumentException</code>.</td></tr>
   <tr><td><code>dispatch-max-backoff-ms</code></td><td><code>300000</code> (5 minutes)</td><td>Cap on the scheduled wait between dispatcher cycles while a row keeps failing; the wait doubles from <code>dispatch-interval-ms</code> after each failed cycle, and the running batch and scheduling latency can add time. A value at or below <code>dispatch-interval-ms</code> turns the backoff off, and the scheduled delay then stays at <code>dispatch-interval-ms</code>; a negative value stops the engine start (<code>ENGINE-00027</code>). See <a href="#backoff-after-repeated-failures">Backoff After Repeated Failures</a>. Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td></tr>
-  <tr><td><code>dispatcher-batch-size</code></td><td><code>100</code></td><td>Maximum number of outbox rows read and handed to the publisher at a time. A dispatch cycle reads batch after batch until the outbox is empty, and each batch commits in its own transaction, so this is also the most an interrupted cycle delivers again.</td></tr>
+  <tr><td><code>dispatcher-batch-size</code></td><td><code>100</code></td><td>Maximum number of outbox rows read and handed to the publisher at a time. A dispatch cycle reads batch after batch until the outbox is empty, and each batch commits in its own transaction, so this is also the most an interrupted cycle delivers again. Per-batch transactions since 1.4.2-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>events-per-publish</code></td><td><code>1</code></td><td>Maximum number of outbox rows handed to the publisher in one call. <code>1</code> publishes them one by one. A higher value is capped by <code>dispatcher-batch-size</code>; a value below <code>1</code> stops the engine start (<code>ENGINE-00024</code>). See <a href="#several-events-per-publisher-call">Several Events per Publisher Call</a>. Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>outbox-retention-ms</code></td><td><code>604800000</code> (7 days)</td><td>How long delivered outbox rows are kept before cleanup removes them.</td></tr>
-  <tr><td><code>outbox-cleanup-interval-ms</code></td><td><code>3600000</code> (1 hour)</td><td>How long the cleanup job waits before its next run once it has removed every expired row. The cleanup deletes at most 1,000 rows per run and, after a full batch, runs again at once. After a long outage that means many consecutive runs; each writes a historic job log entry and, if <code>job</code> events are published, a business event of its own.</td></tr>
+  <tr><td><code>outbox-cleanup-interval-ms</code></td><td><code>3600000</code> (1 hour)</td><td>How long the cleanup job waits before its next run once it has removed every expired row. The cleanup deletes at most 1,000 rows per run and, after a full batch, runs again at once. After a long outage that means many consecutive runs; each writes a historic job log entry and, if <code>job</code> events are published, a business event of its own. Deleting in chunks since 1.4.2-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>publisher-properties</code></td><td>empty</td><td>Publisher-specific properties (see below), passed through to <code>BusinessEventPublisher.init(Map)</code>.</td></tr>
 </table>
 
@@ -378,11 +378,11 @@ The publisher sets these producer defaults; a `kafka.client.*` property override
   <tr><td><code>acks</code></td><td><code>all</code></td></tr>
   <tr><td><code>enable.idempotence</code></td><td><code>true</code></td></tr>
   <tr><td><code>retries</code></td><td><code>2147483647</code></td></tr>
-  <tr><td><code>linger.ms</code></td><td><code>0</code>. Since 1.4.5-ee; before, <code>5</code>.</td></tr>
+  <tr><td><code>linger.ms</code></td><td><code>0</code>. Since 1.4.5-ee (Enterprise Edition); before, <code>5</code>.</td></tr>
   <tr><td><code>compression.type</code></td><td><code>lz4</code></td></tr>
   <tr><td><code>max.in.flight.requests.per.connection</code></td><td><code>1</code>, so a retried request cannot land after a later one.</td></tr>
-  <tr><td><code>request.timeout.ms</code></td><td>The smaller of <code>25000</code> and <code>kafka.send-timeout-ms</code> minus <code>linger.ms</code>. Since 1.4.5-ee.</td></tr>
-  <tr><td><code>delivery.timeout.ms</code></td><td><code>kafka.send-timeout-ms</code>, or <code>linger.ms</code> plus <code>request.timeout.ms</code> if that is longer. Since 1.4.5-ee; before, the Kafka client's default of 120 seconds.</td></tr>
+  <tr><td><code>request.timeout.ms</code></td><td>The smaller of <code>25000</code> and <code>kafka.send-timeout-ms</code> minus <code>linger.ms</code>. Since 1.4.5-ee (Enterprise Edition).</td></tr>
+  <tr><td><code>delivery.timeout.ms</code></td><td><code>kafka.send-timeout-ms</code>, or <code>linger.ms</code> plus <code>request.timeout.ms</code> if that is longer. Since 1.4.5-ee (Enterprise Edition); before, the Kafka client's default of 120 seconds.</td></tr>
 </table>
 
 Successive single-event publishes from the dispatcher thread each wait for their acknowledgement, so a `linger.ms` above `0` only delays them: measured for the publisher alone, without the engine's transaction, against one local broker, about 170 single publishes per second with `5` and about 5900 with `0`. On a cluster, throughput depends on network round trips and replication. Events handed over together in one call can still be grouped while the previous request is in flight, in smaller producer batches than with a linger. Set `kafka.client.linger.ms=5` to keep the earlier behaviour.
@@ -417,7 +417,7 @@ public interface BusinessEventPublisher extends AutoCloseable {
 }
 ```
 
-Implement `publishAll` if the target can take several events in one request; it is called when `events-per-publish` is above `1`. Return one result per event, in order. Once you know an event was not published, do not send any later event of the call; return a failed result for each of them without sending, for example `BusinessEventPublishResult.notAttempted()`. The dispatcher sends them again in its next cycle, so a later event sent anyway would reach the target before the failed one and again with the resend. If the target receives the events together and reports each outcome afterwards, return each event's own outcome; the dispatcher marks only the leading successful events as delivered and sends the rest again, in order.
+`publishAll` was added in 1.4.5-ee, **Enterprise Edition only**. Implement it if the target can take several events in one request; it is called when `events-per-publish` is above `1`. Return one result per event, in order. Once you know an event was not published, do not send any later event of the call; return a failed result for each of them without sending, for example `BusinessEventPublishResult.notAttempted()`. The dispatcher sends them again in its next cycle, so a later event sent anyway would reach the target before the failed one and again with the resend. If the target receives the events together and reports each outcome afterwards, return each event's own outcome; the dispatcher marks only the leading successful events as delivered and sends the rest again, in order.
 
 Register the implementation so it's discoverable under its `getName()` value, then set `publisher: <name>` in configuration. `init(Map<String, String>)` receives whatever is configured under `publisher-properties` for that publisher name.
 
@@ -457,4 +457,4 @@ long upTo = backlog.estimatedPending();               // upper bound, not a coun
 Instant oldest = backlog.oldestUnprocessedCreatedDate(); // null when nothing is waiting
 ```
 
-`estimatedPending()` is the width of the id range from the oldest undelivered event to the newest event. Ids skipped by rolled-back transactions, or by identity caches the database discards on restart, make it larger than the true count. While business events are disabled, the method returns an empty backlog. `getOutboxBacklog()` is an **Enterprise Edition** addition, not yet in a released version.
+`estimatedPending()` is the width of the id range from the oldest undelivered event to the newest event. Ids skipped by rolled-back transactions, or by identity caches the database discards on restart, make it larger than the true count. While business events are disabled, the method returns an empty backlog. `getOutboxBacklog()` is an **Enterprise Edition** addition, available from 1.4.2-ee.

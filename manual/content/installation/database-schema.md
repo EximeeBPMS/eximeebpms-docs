@@ -25,7 +25,7 @@ EximeeBPMS supports the following ways of installing the database schema:
 
 * Use the database migration tool [Liquibase](https://www.liquibase.org/) with the provided changelog for a semi-automatic installation and update. Liquibase keeps track of database schema changes. This allows you to focus on *when* changes should be applied rather than also on *which* changes are relevant.
 * Use the provided SQL scripts with the tools related to your database for a fully manual installation and update. A manual procedure allows you to fully control the SQL statements that are executed on your database instance and to adjust those statements to your needs if necessary.
-* Let the engine or the schema migration tool apply the same scripts: `databaseSchemaUpdate` `auto`, or `schema-migrate` before a rollout. See [Automatic Schema Migration]({{< ref "/installation/database-schema-migration.md" >}}).
+* Let the engine or the schema migration tool apply the same scripts: `databaseSchemaUpdate` `auto`, or `schema-migrate` before a rollout. See [Automatic Schema Migration]({{< ref "/installation/database-schema-migration.md" >}}). Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.
 
 {{< note title="Isolation level" class="info" >}}
 READ COMMITTED is the required isolation level for database systems to run EximeeBPMS with. 

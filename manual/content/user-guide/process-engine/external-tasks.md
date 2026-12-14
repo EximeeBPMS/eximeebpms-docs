@@ -151,6 +151,11 @@ Please consider the following configuration snippet:
 ```
 
 #### Diagnostic Logs
+
+{{< note title="Enterprise Edition 1.4.2-ee and later" class="warning" >}}
+The diagnostic logs and `fetch-and-lock-diagnostic-log-interval` are available in Enterprise Edition 1.4.2-ee and later.
+{{< /note >}}
+
 The long-polling handler logs two events at `WARN` level to help find out why requests are rejected because the queue is full:
 
 * `ENGINE-REST-FAL001` — requests were rejected because the queue was full. The entry summarizes the requests waiting in the queue: the number of rejected requests, the number of queued and pending requests, the worker ids with the most queued requests, the distribution of `asyncResponseTimeout` values and the requested topics.

@@ -38,7 +38,7 @@ The following configuration combinations exist:
 * `enableExpressionsInAdhocQueries`=`false`, `enableExpressionsInStoredQueries`=`false`: Expressions are disabled for all queries. Use this setting if none of the above settings can be applied.
 
 Those two flags decide *whether* a query may carry an expression. A third,
-`enableBeansInQueryExpressions`, decides *what* such an expression may reach, and it exists because the
+`enableBeansInQueryExpressions` (added in 1.4.2-ee, **Enterprise Edition only**), decides *what* such an expression may reach, and it exists because the
 middle setting above asks you to trust everyone who can create a filter. Set it to `false` and query
 expressions keep the built-in functions — `currentUser()`, `currentUserGroups()`, `dateTime()` — and the
 variables they need, but resolve no beans at all. Typical filters such as `${currentUser()}` are
