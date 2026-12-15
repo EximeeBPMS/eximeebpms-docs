@@ -38,15 +38,43 @@ You may prepend `/engine/{name}` to any of the methods (unless otherwise documen
 
 **Available in Enterprise Edition 1.4.5-ee and later.** Reads that the new Cockpit needs, and that cannot be added to the existing API without changing an existing operation, are offered in a second API, **v2**, beside the existing one. The existing API is not deprecated and does not change; both are used together.
 
-A v2 operation has the path `/v2/<resource>/search`, for example `/v2/process-definitions/search`, and, like every other method, `/engine/{name}/v2/...` for another engine. All v2 operations are described in the same OpenAPI document, under tags that end in "(v2)". Every v2 read follows one contract:
+Use `/v2/...` for the default engine or `/engine/{name}/v2/...` for a named engine. The OpenAPI document groups v2 operations under tags ending in "(v2)".
 
-* It is a `POST` with a JSON body of three optional parts: `filter`, the criteria, combined with AND; `sort`, a list of `{"field": ..., "order": "asc" | "desc"}`; and `page`, `{"from": ..., "limit": ...}`. A read can take further optional properties, which its description names. An unknown property, criterion or sort field is rejected with status `400`.
+## Collection searches
+
+Use `POST /v2/<resources>/search` to search a collection, for example `POST /v2/process-definitions/search`.
+
+* The JSON request body has three optional parts: `filter`, the criteria, combined with AND; `sort`, a list of `{"field": ..., "order": "asc" | "desc"}`; and `page`, `{"from": ..., "limit": ...}`. A read can take further optional properties, which its description names. An unknown property, criterion or sort field is rejected with status `400`.
 * The response holds `items`, the page, and `page.totalItems`, the number of rows that match the filter, so the list and its total come in one call.
 * Every criterion whose name ends in `Like` is a SQL `LIKE` pattern, with `%` for any characters, `_` for one character and `\` as the escape character; you supply the wildcards. Unlike some `Like` parameters of the existing API, it ignores letter case.
 * Rows with equal sort values keep a stable order across pages, because the endpoint appends a unique key to your sort. `limit` is 50 if you omit it; if the engine configures a maximum number of query results, a larger `limit` of an authenticated user is rejected, as in the existing API (see [Query Maximum Results Limit Exceptions](#query-maximum-results-limit-exceptions)).
 * Errors have the format of the existing API, see [Error Handling](#error-handling).
 * A read returns, and counts, only what the user may read, under the same permissions as the corresponding lists of the existing API.
 
+
+## Engine information
+
+**Unreleased.** Use `GET /v2/info` to read the default engine or `GET /engine/{name}/v2/info` to select another engine. Send no request body. The response is a single JSON object with `Cache-Control: no-store`.
+
+With engine authorization enabled, the caller must be an administrator or have `READ` on `SYSTEM`. Otherwise the engine returns `403 Forbidden`. With engine authorization disabled, anyone who can reach the endpoint through the deployment's authentication layer can read the configuration and host details.
+
+Example response (excerpt):
+
+```json
+{
+  "build": {"product": "EximeeBPMS"},
+  "runtime": {"engineName": "default"},
+  "history": {"events": {"INCIDENT_CREATE": false}},
+  "configuration": {"queryMaxResultsLimit": 100}
+}
+```
+
+All fields are optional. A missing value means unknown. Keep explicit values such as `false`, zero and empty lists.
+
+* `build` identifies the engine artifact. Use the build time and commit to distinguish builds of the same version.
+* `runtime` describes the responding node, its clock and time zone, Java runtime, application server and database. `schemaVersion` is the version at the highest numeric schema log ID. A log entry alone does not confirm that a migration completed.
+* `history` reports the effective level, exclusions, retention and cleanup settings. In the example, the level disables incident creation events. Check individual event flags even for custom levels. A value of `true` means the level generally produces that event. Exclusions and retention can still leave a history query empty.
+* `configuration` includes permissions, query limits, retries, serialization, DMN, metrics and job executor settings. In the example, request pages of at most 100 results. A limit of `2147483647` means unlimited. Under `jobExecutor`, `activate` describes startup configuration, `active` reports the current state on this node and `deploymentAware` indicates whether acquisition depends on registered deployments.
 
 # Error Handling
 
