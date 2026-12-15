@@ -16,6 +16,11 @@ menu:
 
 ---
 
+## Unreleased
+
+- **Breaking.** When the engine enforces the permission to create the instance at a process start, it checks only **Create Instance** on the process definition key or `*`; **Create** on Process Instance is no longer checked (the other checks of starting or restarting are unchanged), so a start no longer needs a Process Instance permission that the Cockpit cannot grant. A revoke of **Create** on Process Instance `*` is no longer checked when a user starts an instance: take **Create Instance** on the definition away instead. The engine start logs `ENGINE-03191` for such revokes when authorization is enabled; the query that finds them is in [Authorization Service]({{< ref "/user-guide/process-engine/authorization-service.md#start-process-instance" >}}). Admin no longer offers **Create** for process instances.
+- The **Report** and **Dashboard** resource types are deprecated, as **Optimize** already was: the engine checks no permission on them. The administrator setups no longer grant them, and `GET /authentication/me/permissions` leaves them out unless requested. Existing authorizations stay; no operation checks a permission on them directly (a revoke among them can still switch on revoke checks for its user in the revoke check mode `auto`). See [Resource types the engine does not check]({{< ref "/user-guide/process-engine/authorization-service.md#unchecked-resources" >}}).
+
 ## 1.4.5-ee {#145-ee}
 
 **Release date:** 11.12.2026
