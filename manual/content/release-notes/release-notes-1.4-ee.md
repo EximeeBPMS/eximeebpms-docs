@@ -16,6 +16,12 @@ menu:
 
 ---
 
+## Unreleased
+
+- **Breaking, security.** A batch now authorizes every item with the permissions of the user who created it, for every batch type: **Create** on Batch no longer lets a batch change items the creator could not change one by one. Refused items are skipped and recorded in the new table `ACT_HI_BATCH_SKIPPED_ITEM` (`GET /history/batch/skipped-item`); `batchItemAuthorizationEnabled=false` restores the earlier behavior. See [Batch Item Authorization]({{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}}) and [Security Notice EXBPMS-23](/security/notices/#notice-exbpms-23).
+
+---
+
 ## 1.4.5-ee {#145-ee}
 
 **Release date:** 11.12.2026

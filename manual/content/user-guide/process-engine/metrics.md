@@ -118,6 +118,10 @@ The following table describes the built-in metrics. The identifiers of all built
     <td>history-cleanup-removed-task-metrics</td>
     <td>The number of task metrics removed by history clean up.</td>
   </tr>
+  <tr>
+    <td>batch-items-skipped</td>
+    <td>The number of batch items skipped because the user who created the batch may not change them, as recorded in the register of skipped batch items (see <a href="{{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}}">Batch Item Authorization</a>). Recorded in the database only, at every history level.</td>
+  </tr>
 </table>
 
 # Querying

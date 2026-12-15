@@ -865,7 +865,7 @@ When setting to <code>/</code>, the legacy behavior of EximeeBPMS Spring Boot St
 
 <tr><td colspan="4"><b>Authorization</b></td></tr>
 <tr>
-<td rowspan="4"><code>eximeebpms.bpm.authorization</code></td>
+<td rowspan="5"><code>eximeebpms.bpm.authorization</code></td>
 <td><code>.enabled</code></td>
 <td>Enables authorization</td>
 <td><i>EximeeBPMS default value</i></td>
@@ -881,6 +881,12 @@ When setting to <code>/</code>, the legacy behavior of EximeeBPMS Spring Boot St
 <td><code>.authorization-check-revokes</code></td>
 <td>Configures authorization check revokes</td>
 <td><i>EximeeBPMS default value</i></td>
+</tr>
+
+<tr>
+<td><code>.batch-item-authorization-enabled</code></td>
+<td>Authorizes every item of a batch with the permissions of the user who created it; unauthorized items are skipped and recorded. When <code>false</code>, the batch permission alone authorizes the items.</td>
+<td><code>true</code></td>
 </tr>
 
 <tr>

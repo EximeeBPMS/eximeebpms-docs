@@ -137,6 +137,10 @@ Treat long texts as a new
 feature: do not let processes or clients write a `string` above the limit until every node runs the new version. The
 same holds after a downgrade for the texts that were already stored.
 
+## Batch Item Authorization {#batch-item-authorization}
+
+A batch created on a node with item authorization records its creator with the batch and its jobs, and every job checks its items under that identity (see [Batch Item Authorization]({{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}})). A node of the previous version does not check items, and a job that such a node seeds from a batch created on a new node carries no record of the creator, so the new node skips every item of it (`CREATOR_AUTHENTICATION_MISSING`). Finish the update before relying on the checks and before users create batches.
+
 ## One Minor Releases Only
 
 It is only possible to update from one minor version to the next. For example, it is possible to update from `7.5.3` to `7.6.2` in a rolling fashion but it is not possible to update from `7.5.3` to `7.7.2` in one go.
