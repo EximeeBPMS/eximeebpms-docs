@@ -18,7 +18,7 @@ If you need a Remote or Shared Engine Distribution depends on your use-case. Che
 This page describes the steps to execute EximeeBPMS Run.
 
 # Requirements
-For the Community Edition installation below, install Java Runtime Environment 17.
+Install Java 21 or 25 (Java Runtime Environment or JDK), for the Community and the Enterprise Edition alike.
 For MCP, follow the [Enterprise instructions](#optional-mcp-server-in-enterprise) before starting Run.
 
 You can verify this by using your terminal, shell, or command line:

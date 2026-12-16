@@ -16,7 +16,8 @@ The Model Context Protocol (MCP) server lets an AI agent inspect and operate the
 It is disabled by default. Start with `/mcp`, which groups REST operations into 75 tools in Enterprise.
 Both MCP protocol generations use the same URL. Add your servlet context path before `/mcp` if you have one.
 
-A tool calls the engine REST API with the caller's `Authorization` header. The REST API authenticates the user and
+The `/mcp` endpoint itself does not authenticate: `initialize` and `tools/list` answer anonymous callers, so restrict
+network access to it. A tool calls the engine REST API with the caller's `Authorization` header. The REST API authenticates the user and
 the engine checks permissions. Use a dedicated account with the fewest permissions needed. Require human approval for
 writes and destructive operations in your client. Tool annotations help clients identify these operations but do not
 enforce access control. Treat process data returned to the agent as untrusted input.
@@ -41,7 +42,9 @@ enforce access control. Treat process data returned to the agent as untrusted in
 3. Configure [HTTPS]({{< ref "/user-guide/eximeebpms-bpm-run.md#https" >}}) with a certificate trusted by
    your client. Use the certificate's hostname and the configured HTTPS port in the client URL.
 4. Run `./start.sh --mcp` or `start.bat --mcp`. This includes the REST API. Add `--webapps` if you also need
-   Cockpit, Tasklist or Admin. Check the startup log for `STARTER-MCP001` and the endpoint path.
+   Cockpit, Tasklist or Admin. Check the startup log for `STARTER-MCP001` and the endpoint path. The message says whether the
+   REST API authentication and the engine authorization were detected or could not be verified; with a Run that
+   started, both were detected.
 
 ### If Run refuses to start
 
@@ -153,7 +156,7 @@ All settings below use the prefix `eximeebpms.bpm.mcp.` and apply to both profil
 | `limits.max-in-flight-calls` | 16 | Excess calls are rejected immediately |
 | `rest.connect-timeout` | 10s | Time to connect to REST |
 | `rest.timeout` | 60s | REST call timeout |
-| `rest.base-url` | Local REST API | Override only for a trusted engine, for example `https://engine.example.org/engine-rest` |
+| `rest.base-url` | Local REST API | Override only for a trusted engine, for example `https://engine.example.org/engine-rest`. Run accepts it only together with `allow-unauthenticated=true`, otherwise it refuses to start with `RUN-CR005` |
 
 A remote REST target receives the caller's credentials. HTTPS is required except on loopback. The target is fixed
 at startup. The server does not retry calls automatically. After a timeout check the engine state before repeating a write.
