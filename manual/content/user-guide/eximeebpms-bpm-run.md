@@ -86,6 +86,11 @@ The start scripts (`start.bat` for Windows, `start.sh` for Linux/Mac) accept the
       <td><code>enabled</code></td>
   </tr>
   <tr>
+      <td><code>--mcp</code></td>
+      <td>Enables the MCP server and its REST API. Requires REST authentication and engine authorization.</td>
+      <td><code>disabled</code></td>
+  </tr>
+  <tr>
       <td><code>--example</code></td>
       <td>Enables the example application.</td>
       <td><code>enabled</code></td>
@@ -126,13 +131,24 @@ EximeeBPMS Run is also available as a Docker image. Please see the EximeeBPMS Ru
 
 By default, EximeeBPMS Run launches with the web apps, REST API and example modules. If you want to enable only a subset of them, execute the start script through a command-line interface with any of the `--webapps`, `--rest` or `--example` properties to enable the specific modules.
 
+### MCP server
+
+In Enterprise, `./start.sh --mcp` or `start.bat --mcp` starts the [MCP server]({{< ref "/user-guide/mcp-server.md" >}})
+at `/mcp` and includes REST. Add `--webapps` for the web applications. The default launch leaves MCP off.
+
+Replace the demo password and set `eximeebpms.bpm.run.auth.enabled=true` and
+`eximeebpms.bpm.authorization.enabled=true` before starting. Run stops if it cannot verify protection.
+Keep `eximeebpms.bpm.run.mcp.allow-unauthenticated` at its default of `false`. Setting it to `true` skips the
+checks on any interface. To add one tool per REST operation at `/mcp/full`, set
+`eximeebpms.bpm.mcp.full-profile.enabled=true`.
+
 ### Example application
 
 By default, EximeeBPMS Run deploys and launches an example application on startup.
 When launched, this application creates deployments with multiple BPMN and DMN definitions as well as form resources
 and starts instances of the defined processes.
 
-You can disable the *deployment* of the example application itself by enabling any combination of the other modules with the `--webapps` and `--rest` properties of the start script.
+You can disable the *deployment* of the example application itself by enabling any combination of the other modules with the `--webapps`, `--rest` or `--mcp` options of the start script.
 That way, the example application will not be launched and its resources will not be present on the classpath of EximeeBPMS Run.
 
 You can also disable the *launch* of the example application by setting the application property `eximeebpms.bpm.run.example.enabled` to `false`

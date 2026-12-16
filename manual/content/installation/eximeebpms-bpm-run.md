@@ -18,7 +18,8 @@ If you need a Remote or Shared Engine Distribution depends on your use-case. Che
 This page describes the steps to execute EximeeBPMS Run.
 
 # Requirements
-Please make sure that you have the Java Runtime Environment 17 installed.
+For the Community Edition installation below, install Java Runtime Environment 17.
+For MCP, follow the [Enterprise instructions](#optional-mcp-server-in-enterprise) before starting Run.
 
 You can verify this by using your terminal, shell, or command line:
 
@@ -34,3 +35,17 @@ If you need to install Java Runtime Environment, you can [find the download from
 1. Start EximeeBPMS Run by executing the start script (start.bat for Windows, start.sh for Linux/Mac).
 1. Access the EximeeBPMS webapps (Cockpit, Tasklist, Admin) via http://localhost:8080/eximeebpms/app/.
 1. Access the [REST API]({{< ref "/reference/rest/overview/_index.md" >}}) via http://localhost:8080/engine-rest (e.g. http://localhost:8080/engine-rest/engine).
+
+## Optional MCP server in Enterprise
+
+Use Java 21 or later and unpack an Enterprise Run distribution that includes `--mcp`.
+In the shell that starts Run, check the Java executable selected by the launcher.
+
+- On Linux and macOS, if `JAVA` is set, run `"$JAVA" -version`. Otherwise, if `JAVA_HOME` is set, run `"$JAVA_HOME/bin/java" -version`.
+- On Windows, if `JAVA_HOME` is set, run `"%JAVA_HOME%\bin\java.exe" -version` in Command Prompt.
+- If no applicable variable is set, run `java -version` to check the Java on `PATH`.
+
+Before starting with `./start.sh --mcp` or `start.bat --mcp`, replace the demo password and set
+`eximeebpms.bpm.run.auth.enabled=true` and `eximeebpms.bpm.authorization.enabled=true`.
+Follow the [MCP server setup]({{< ref "/user-guide/mcp-server.md#start-in-run" >}}) to check protection
+and connect a client. This launch includes REST. Add `--webapps` to access the web applications in step 5.
