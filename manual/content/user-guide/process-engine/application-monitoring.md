@@ -500,7 +500,7 @@ See [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}}) for
 |---|---|---|
 | `eximeebpms.batch.items.skipped.total` | Gauge | Sum of database-reported batch items skipped because their batch creator may not change them, plus this node's unreported count |
 
-The gauge exists only if the engine counts the database metric `batch-items-skipped` (`metricsEnabled`). It works at every history level and counts the entries of the register of skipped batch items, see [Batch Item Authorization]({{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}}). Another node's count appears after its database reporting interval (15 minutes by default), and deleting database metrics can lower the gauge. It is a gauge, despite `.total` in its name: do not apply counter-reset assumptions to it.
+The gauge exists only if the engine counts the database metric `batch-items-skipped` (`metricsEnabled`). It sums the metric, not the entries of the register of skipped batch items: it counts at every history level and with `dbHistoryUsed` set to `false`, and does not drop when history cleanup removes register entries, see [Batch Item Authorization]({{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}}). Another node's count appears after its database reporting interval (15 minutes by default), and deleting database metrics can lower the gauge. It is a gauge, despite `.total` in its name: do not apply counter-reset assumptions to it.
 
 ## Ad-hoc subprocesses
 

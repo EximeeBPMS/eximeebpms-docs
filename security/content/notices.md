@@ -25,7 +25,7 @@ for our reporting process and disclosure timeline.
 
 A batch resolved the ids sent with it without authorization, and its jobs ran in the job executor with no authenticated user. The only permission checked was **Create** on Batch (or the "Create Batch …" permission of the type). An authenticated user holding only that permission could therefore, for every batch type:
 
-- delete, modify, suspend, activate or restart running process instances,
+- delete, modify, suspend or activate running process instances, or restart finished ones,
 - retry jobs or external tasks, set variables or correlate messages,
 - delete historic process instances and historic decision instances, or set the removal time of historic process instances, decision instances or batches,
 

@@ -139,7 +139,7 @@ same holds after a downgrade for the texts that were already stored.
 
 ## Batch Item Authorization {#batch-item-authorization}
 
-A batch created on a node with item authorization records its creator with the batch and its jobs, and every job checks its items under that identity (see [Batch Item Authorization]({{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}})). A node of the previous version does not check items, and a job that such a node seeds from a batch created on a new node carries no record of the creator, so the new node skips every item of it (`CREATOR_AUTHENTICATION_MISSING`). Finish the update before relying on the checks and before users create batches.
+A batch created on a node with item authorization records its creator in `ACT_GE_BYTEARRAY`, referenced from the column `ACT_RU_BATCH.CREATOR_AUTH_ID_`, which is written only when the batch is created, and every job checks its items under that identity (see [Batch Item Authorization]({{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}})). A new node checks every job of such a batch, also one that a node of the previous version seeded. A node of the previous version does not check items, and a batch it creates records no creator, so no node checks it. A node of the previous version that deletes a batch leaves its creator record in `ACT_GE_BYTEARRAY`. Finish the update before relying on the checks.
 
 ## One Minor Releases Only
 
