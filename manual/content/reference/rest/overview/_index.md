@@ -56,7 +56,12 @@ Use `POST /v2/<resources>/search` to search a collection, for example `POST /v2/
 
 **Unreleased.** Use `GET /v2/info` to read the default engine or `GET /engine/{name}/v2/info` to select another engine. Send no request body. The response is a single JSON object with `Cache-Control: no-store`.
 
-With engine authorization enabled, the caller must be an administrator or have `READ` on `SYSTEM`. Otherwise the engine returns `403 Forbidden`. With engine authorization disabled, anyone who can reach the endpoint through the deployment's authentication layer can read the configuration and host details.
+Access is the same on both routes and depends on two separate checks:
+
+* **HTTP authentication** identifies the user. The deployment must provide it, for example by enabling the [authentication filter]({{< ref "/reference/rest/overview/authentication.md" >}}). Enabling engine authorization does not turn it on. If engine authorization is enabled and the request has no authenticated user, the response is `401 Unauthorized`.
+* **Engine permission.** If engine authorization is enabled, the authenticated user must be an administrator or have `READ` on `SYSTEM`. Otherwise the response is `403 Forbidden`.
+
+With engine authorization disabled, neither check applies: anyone who can reach the endpoint can read the configuration and host details.
 
 Example response (excerpt):
 
@@ -74,7 +79,7 @@ All fields are optional. A missing value means unknown. Keep explicit values suc
 * `build` identifies the engine artifact. Use the build time and commit to distinguish builds of the same version.
 * `runtime` describes the responding node, its clock and time zone, Java runtime, application server and database. `schemaVersion` is the version at the highest numeric schema log ID. A log entry alone does not confirm that a migration completed.
 * `history` reports the effective level, exclusions, retention and cleanup settings. In the example, the level disables incident creation events. Check individual event flags even for custom levels. A value of `true` means the level generally produces that event. Exclusions and retention can still leave a history query empty.
-* `configuration` includes permissions, query limits, retries, serialization, DMN, metrics and job executor settings. In the example, request pages of at most 100 results. A limit of `2147483647` means unlimited. Under `jobExecutor`, `activate` describes startup configuration, `active` reports the current state on this node and `deploymentAware` indicates whether acquisition depends on registered deployments.
+* `configuration` includes permissions, query limits, retries, serialization, DMN, metrics and job executor settings. In the example, request pages of at most 100 results. A limit of `2147483647` means unlimited. Under `jobExecutor`, `active` reports whether the job executor runs on this node now, and `deploymentAware` indicates whether acquisition depends on registered deployments. `activate` is the engine's own `jobExecutorActivate` flag and does not tell whether the executor starts: the Spring Boot starter, also used by EximeeBPMS Run, sets it to `false` and starts the executor itself unless `eximeebpms.bpm.job-execution.enabled` is `false`. There, `activate: false` with `active: true` is normal.
 
 # Error Handling
 
