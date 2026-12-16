@@ -46,6 +46,17 @@ enforce access control. Treat process data returned to the agent as untrusted in
    REST API authentication and the engine authorization were detected or could not be verified; with a Run that
    started, both were detected.
 
+### Production configuration
+
+Start with `./start.sh --mcp --production` or `start.bat --mcp --production`.
+The supplied `production.yml` enables REST authentication and engine authorization and serves HTTPS on port 8443.
+Replace its demonstration certificate with a certificate trusted by your client. On a new database, add
+`eximeebpms.bpm.admin-user.id` and `eximeebpms.bpm.admin-user.password` to the active configuration to create the initial
+administrator. Use a separate account for the agent. On existing databases use your configured identity provider
+or an existing administrator to provision the account.
+
+For containers, see [Docker]({{< ref "/installation/docker.md#mcp-in-enterprise-run" >}}) and [Helm]({{< ref "/installation/kubernetes.md#mcp-in-enterprise-run" >}}).
+
 ### If Run refuses to start
 
 Run stops the entire application if it cannot verify protection. Correct the reported condition or omit `--mcp`.
@@ -95,6 +106,25 @@ Authorization: Basic <base64 of username:password>
 Base64 is reversible. Use HTTPS and keep the header out of shared configuration and logs. A web application login
 does not supply REST credentials. Run does not accept an OAuth bearer token for this integration.
 
+For Claude Code, run the following in Bash with the username and password of your MCP account.
+The password prompt keeps the password out of shell history. Claude Code stores the configured header, so protect
+its local configuration as a credential. Use your client's secret store when it supports one.
+
+~~~bash
+read -rp 'MCP username: ' MCP_USER
+read -rsp 'MCP password: ' MCP_PASSWORD
+printf '\n'
+MCP_BASIC=$(printf '%s:%s' "$MCP_USER" "$MCP_PASSWORD" | base64 | tr -d '\n')
+unset MCP_PASSWORD
+claude mcp add --transport http --header "Authorization: Basic $MCP_BASIC" -- eximeebpms https://bpms.example.org/mcp
+unset MCP_BASIC MCP_USER
+~~~
+
+For another Streamable HTTP client, set the server URL to `https://bpms.example.org/mcp` and add an
+`Authorization` entry to its headers with value `Basic <encoded credentials>`. To verify the credentials,
+call `search_deployments` with `{"maxResults":1}` using an account with permission to read deployments.
+Tool discovery alone does not check REST credentials.
+
 Clients without an `Origin` header can connect by default. Both endpoints reject malformed or unlisted origins
 with HTTP 403. If a client sends an origin, list the trusted scheme, host and port in
 `eximeebpms.bpm.mcp.allowed-origins` (empty by default), for example `https://agent.example.org`.
@@ -135,6 +165,16 @@ and retention. Omit `finished` to see both or use `unfinished=true` for ongoing 
 and `processInstanceBusinessKey` in history. For a count add `countOnly=true` and omit paging and sorting.
 For one historic record pass just `id` and `history=true`. For another page pass the returned `nextFirstResult` as `firstResult`.
 
+### Read-only account example
+
+Create a dedicated user and group, then grant the group **Read** on the **Deployment** resource
+with resource ID `*` to allow `search_deployments` across deployments. Use a specific deployment ID to
+scope access to that deployment. For other tools, look up each operation's required permissions in the
+REST reference before adding grants. Keep the account out of administrator groups and check for broader
+grants through other groups or global authorizations. Test the actual account against the data it should see.
+
+See the [curated tool reference]({{< ref "/user-guide/mcp-tool-reference.md" >}}) for the effect and REST operations behind each tool.
+
 ### Full REST profile
 
 In Run or the starter, set `eximeebpms.bpm.mcp.full-profile.enabled=true` alongside MCP to add `/mcp/full`.
@@ -147,19 +187,34 @@ query parameters that specify it. Follow the individual schema for arrays and up
 
 All settings below use the prefix `eximeebpms.bpm.mcp.` and apply to both profiles.
 
-| Setting | Default | Effect |
-| --- | --- | --- |
-| `limits.default-max-results` | 20 | Page size when omitted |
-| `limits.max-results` | 200 | Larger pages are capped. A lower engine query limit takes precedence. |
-| `limits.max-binary-size` | 1 MB | Maximum binary content sent or received |
-| `limits.max-response-size` | 4 MB | Larger non-binary REST responses fail the call |
-| `limits.max-in-flight-calls` | 16 | Excess calls are rejected immediately |
-| `rest.connect-timeout` | 10s | Time to connect to REST |
-| `rest.timeout` | 60s | REST call timeout |
-| `rest.base-url` | Local REST API | Override only for a trusted engine, for example `https://engine.example.org/engine-rest`. Run accepts it only together with `allow-unauthenticated=true`, otherwise it refuses to start with `RUN-CR005` |
+| Setting | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `enabled` | Boolean | false | Enable MCP in Spring Boot. In Run use `--mcp`. |
+| `allowed-origins` | List of origins | Empty | Accept these browser origins. |
+| `full-profile.enabled` | Boolean | false | Enable `/mcp/full` alongside the curated profile. |
+| `limits.default-max-results` | Integer | 20 | Page size when omitted |
+| `limits.max-results` | Integer | 200 | Larger pages are capped. A lower engine query limit takes precedence. |
+| `limits.max-binary-size` | Data size | 1 MB | Maximum binary content sent or received |
+| `limits.max-response-size` | Data size | 4 MB | Larger non-binary REST responses fail the call |
+| `limits.max-in-flight-calls` | Integer | 16 | Excess calls are rejected immediately |
+| `rest.connect-timeout` | Duration | 10s | Time to connect to REST |
+| `rest.timeout` | Duration | 60s | REST call timeout |
+| `rest.base-url` | URI | Local REST API | Override only for a trusted engine, for example `https://engine.example.org/engine-rest`. Run accepts it only together with `allow-unauthenticated=true`, otherwise it refuses to start with `RUN-CR005` |
 
 A remote REST target receives the caller's credentials. HTTPS is required except on loopback. The target is fixed
 at startup. The server does not retry calls automatically. After a timeout check the engine state before repeating a write.
+
+## Troubleshoot client calls
+
+| Symptom | What to check |
+| --- | --- |
+| Tool error with REST HTTP 401 | Send valid credentials on each call. A successful `tools/list` can be anonymous. |
+| Tool error with REST HTTP 403 | Check the account's engine permissions for the underlying operation. |
+| HTTP 403 from the MCP endpoint | Check the browser's `Origin` against `allowed-origins`. |
+| HTTP 503 with `Retry-After`, or an MCP busy error | Reduce concurrency. Wait before retrying a read. |
+| Fixed text such as “the request was rejected” or “not found” | The REST response may be empty or may repeat a request value that MCP suppresses. Check the REST logs if you are authorized to see them. |
+| No REST target in a WAR deployment | Set `eximeebpms.bpm.mcp.rest.base-url` explicitly when using an external servlet container. |
+| Local HTTPS with client authentication required | The loopback MCP client does not present a client certificate. Use a compatible REST target or terminate client TLS upstream and protect the private connector. |
 
 ## Logging
 

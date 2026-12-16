@@ -142,6 +142,12 @@ Keep `eximeebpms.bpm.run.mcp.allow-unauthenticated` at its default of `false`. S
 checks on any interface. To add one tool per REST operation at `/mcp/full`, set
 `eximeebpms.bpm.mcp.full-profile.enabled=true`.
 
+For container setup, see [Docker]({{< ref "/installation/docker.md#mcp-in-enterprise-run" >}}) and [Helm]({{< ref "/installation/kubernetes.md#mcp-in-enterprise-run" >}}).
+
+| Run property | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `eximeebpms.bpm.run.mcp.allow-unauthenticated` | Boolean | false | Skip Run's MCP REST protection check. |
+
 ### Example application
 
 By default, EximeeBPMS Run deploys and launches an example application on startup.

@@ -44,3 +44,23 @@ docker run -d --name eximeebpms -p 8080:8080 <registry-host>/eximeebpms/eximeebp
 The Enterprise Edition image follows the same `<distro>-<version>` tag scheme as the Community Edition image.
 
 For deploying the Enterprise Edition image on Kubernetes, see [Run EximeeBPMS on Kubernetes / OpenShift — Enterprise Edition]({{< ref "/installation/kubernetes.md" >}}#enterprise-edition).
+
+## MCP in Enterprise Run
+
+Set `RUN_IMAGE` to the Enterprise Run image and tag that include MCP. For a local test on a new database,
+set a unique password for the initial `demo` administrator and bind the published port to loopback.
+
+~~~bash
+read -rsp 'Initial administrator password: ' EXIMEEBPMS_BPM_ADMINUSER_PASSWORD; echo
+: "${EXIMEEBPMS_BPM_ADMINUSER_PASSWORD:?Password required}"
+export EXIMEEBPMS_BPM_ADMINUSER_PASSWORD
+docker run --rm -p 127.0.0.1:8080:8080 \
+  -e EXIMEEBPMS_BPM_ADMINUSER_PASSWORD \
+  -e EXIMEEBPMS_BPM_RUN_AUTH_ENABLED=true \
+  -e EXIMEEBPMS_BPM_AUTHORIZATION_ENABLED=true \
+  "${RUN_IMAGE:?Set RUN_IMAGE to an Enterprise Run image}" ./eximeebpms.sh --mcp
+~~~
+
+The explicit wrapper is needed because a Docker command replaces the image's default command.
+Add `--webapps` if you also need the web applications. Connect to `http://127.0.0.1:8080/mcp`
+for this local test. Use TLS outside the local test and follow the [MCP server]({{< ref "/user-guide/mcp-server.md" >}}) guide for client setup.
