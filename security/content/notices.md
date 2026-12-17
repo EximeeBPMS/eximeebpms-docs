@@ -15,6 +15,32 @@ for our reporting process and disclosure timeline.
 
 ## EximeeBPMS notices
 
+## Notice EXBPMS-23
+
+**Publication Date:** Pending the release that contains the fix (set the date when publishing).
+
+**Product affected:** The EximeeBPMS engine with authorization or tenant checks enabled, through the Java API and the REST API (all batch endpoints, for example `/process-instance/delete`, `/process-instance/job-retries` and `/history/process-instance/delete`).
+
+**Impact:**
+
+A batch resolved the ids sent with it without authorization, and its jobs ran in the job executor with no authenticated user. The only permission checked was **Create** on Batch (or the "Create Batch …" permission of the type). An authenticated user holding only that permission could therefore, for every batch type:
+
+- delete, modify, suspend or activate running process instances, or restart finished ones,
+- retry jobs or external tasks, set variables or correlate messages,
+- delete historic process instances and historic decision instances, or set the removal time of historic process instances, decision instances or batches,
+
+for any item whose id they sent, including items they could not change with the same operation done synchronously.
+
+**Affected versions:**
+
+All EximeeBPMS Enterprise Edition releases up to and including 1.4.5-ee, and Community Edition releases up to and including 1.4.1.
+
+**Solution:**
+
+Fixed in the next EximeeBPMS Enterprise Edition release, pending: every item of a batch is authorized with the permissions of the user who created it, when the batch job runs. An item the user may not change is skipped and recorded, at every history level, in the new table `ACT_HI_BATCH_SKIPPED_ITEM` (REST: `GET /history/batch/skipped-item`); the batch itself completes. Removal-time batches check **Delete History** on the process definition, decision definition or batch. The creator's group and tenant memberships are the ones at the time the batch is created, and the creator's record is not looked up when it runs: to stop a batch whose creator should no longer act, delete the batch. The check is on by default; the property `batchItemAuthorizationEnabled` set to `false` restores the earlier behaviour. See [Batch Item Authorization](/manual/user-guide/process-engine/batch/#batch-item-authorization). Users who relied on **Create** on Batch alone lose the ability to change the items they cannot change one by one; grant them those permissions, and have clients read the register of skipped items. Pending in the next Community Edition release. On an affected version, allow only trusted users to create batches: restrict the batch-creating endpoints of the REST API, both under `/engine-rest` and under the web applications' `/api/engine` path, for example at a reverse proxy, and do not grant **Create** or "Create Batch …" on Batch to users who must not change every instance they can name.
+
+---
+
 ## Notice EXBPMS-22
 
 **Publication Date:** December 11, 2026.

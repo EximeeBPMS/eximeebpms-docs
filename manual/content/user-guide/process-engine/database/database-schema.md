@@ -173,6 +173,14 @@ When you apply the patch scripts by hand, skip one whose table does not exist: t
 
 The patch script `$DATABASENAME_engine_1.4_patch_1.4.3_to_1.4.4_2.sql` (Enterprise Edition only) belongs to the change that stores dates in UTC ([Database Time Zone: Migrating Dates to UTC]({{< ref "/update/database-time-zone.md" >}})). On MySQL and MariaDB it changes six history columns from `timestamp` to `datetime`: `ACT_HI_IDENTITYLINK.TIMESTAMP_`, `ACT_HI_OP_LOG.TIMESTAMP_`, `ACT_HI_INCIDENT.CREATE_TIME_` and `END_TIME_`, `ACT_HI_EXT_TASK_LOG.TIMESTAMP_` and `ACT_HI_ADHOC_TURN.TIMESTAMP_`. A `timestamp` column is read and written in the session time zone and rejects the UTC hour that does not exist locally at the start of daylight saving time. The change rewrites those tables, blocking history writes while it runs, so run it with the time zone the engine's connections use. On the other databases the script only records the schema version. Liquibase skips it when the history tables do not exist.
 
+## Batch Item Authorization (ACT_RU_BATCH, ACT_HI_BATCH_SKIPPED_ITEM) — Enterprise Edition
+
+The column `ACT_RU_BATCH.CREATOR_AUTH_ID_` references a row of `ACT_GE_BYTEARRAY` that holds, as JSON, the user id, groups and tenants of the user who created the batch, and whether the authorization and tenant checks were on. Both are written once, when the batch is created, and deleted with the batch; `NULL` means the batch was created before the upgrade or by an engine without [batch item authorization]({{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}}), and its items are not checked.
+
+The table `ACT_HI_BATCH_SKIPPED_ITEM` records every batch item that was skipped because the batch creator may not change it, with the batch id and type, the item id and type, the reason (`NOT_AUTHORIZED` or `NOT_AUTHORIZED_TENANT`), a message, the batch's tenant, the creation time and the removal time. It is written at every history level and has no foreign key to the batch tables, so an entry outlives a batch that has no historic batch. History cleanup deletes it by its removal time.
+
+An existing schema gets the table from the patch script `$DATABASENAME_engine_1.4_patch_1.4.5_to_1.4.6.sql`, which Liquibase skips when the history tables do not exist, and the column from `$DATABASENAME_engine_1.4_patch_1.4.5_to_1.4.6_2.sql`.
+
 # Entity Relationship Diagrams
 
 {{< note title="" class="info" >}}

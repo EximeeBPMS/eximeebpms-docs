@@ -239,6 +239,12 @@ The following is a list with the most commonly used process engine configuration
 </tr>
 
 <tr>
+<td><code>batchItemAuthorizationEnabled</code></td>
+<td>Boolean</td>
+<td>Authorizes every item of a batch with the permissions of the user who created it; unauthorized items are skipped and recorded in <code>ACT_HI_BATCH_SKIPPED_ITEM</code>. See <a href="{{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}}">Batch Item Authorization</a>. Default: <code>true</code>.</td>
+</tr>
+
+<tr>
 <td><code>autoStoreScriptVariables</code></td>
 <td>Boolean</td>
 <td>

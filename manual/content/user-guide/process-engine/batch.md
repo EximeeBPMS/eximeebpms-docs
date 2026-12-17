@@ -114,6 +114,25 @@ List<HistoricJobLog> batchExecutionJobLogs = processEngine.getHistoryService()
 
 You can make a configuration for [history cleanup][] of the finished historic batch operations.
 
+## Batch Item Authorization
+
+A batch authorizes every item it changes with the permissions of the user who created it. When the batch is created, the engine records the user's id, groups and tenants with the batch; each batch job checks every item under that identity before it runs, with the same permissions as the synchronous operation (see [Batch Operations]({{< ref "/user-guide/process-engine/batch-operations.md" >}}) and [Authorization Service]({{< ref "/user-guide/process-engine/authorization-service.md#additional-batch-permissions" >}})). Operations that delete or re-time history check **Delete History** on the process definition, decision definition or batch; a `hierarchical` batch checks every process definition in the hierarchy of the root instance and skips the item if one is refused. A modification batch checks **Update** on the process instance, and also **Delete** when its cancellations may leave the instance without any activity, as the synchronous modification then deletes it. When the outcome depends on what runs during the modification (an activity started before a cancellation that does not simply wait, a conditional event, a cancelled call activity whose listeners and output mappings are not both skipped, or other listeners and input/output mappings that are not skipped), **Delete** is required.
+
+An item the creator may not change is **skipped**: the job and the batch complete and the other items are processed. The creator's permissions are read when the job runs; their group and tenant memberships are the ones at creation, and the user is not looked up again, so a user who is known only from an external identity provider works. To stop a batch whose creator should no longer act, [delete the batch](#delete-a-batch). A batch created by model code, such as a Java delegate while `authorizationEnabledForCustomCode` is `false` (the default), is checked as the same operation there would be: for the creator's tenants, not their permissions. A batch created without any authentication, with both the authorization and the tenant check switched off, or before the upgrade, is not checked item by item.
+
+Every skipped item is recorded, at every history level, in the table `ACT_HI_BATCH_SKIPPED_ITEM` with the batch, the item, its type, the reason and the batch's tenant. The reason is `NOT_AUTHORIZED` or `NOT_AUTHORIZED_TENANT`. Each job that skips items also logs warning `ENGINE-13056` with their count, and the database metric `batch-items-skipped` counts them ([Metrics]({{< ref "/user-guide/process-engine/metrics.md" >}}), [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#batch-item-authorization" >}})). The REST call that created the batch answers as before, so a client has to read the register to see what was left out.
+
+```java
+List<HistoricBatchSkippedItem> skipped = processEngine.getHistoryService()
+  .createHistoricBatchSkippedItemQuery()
+  .batchId(batch.getId())
+  .list();
+```
+
+An engine that does not use the history tables (`dbHistoryUsed` set to `false`) has no register: it writes nothing there, and the skipped items are visible only in the warning and the metric. The register is read with the REST API: `GET /history/batch/skipped-item` and `GET /history/batch/skipped-item/count` (enterprise edition). It follows the history time to live of the batch and its removal time, is deleted by [history cleanup][] and together with the historic batch, and when a batch is deleted with `cascade`.
+
+The check is on by default. Set the process engine property `batchItemAuthorizationEnabled` to `false` (Spring Boot: `eximeebpms.bpm.authorization.batch-item-authorization-enabled`) to authorize the items by the batch permission alone, as before; the value is read when a batch job runs.
+
 ## Suspend a Batch
 
 To pause the execution of a batch and all corresponding jobs, a batch
