@@ -207,6 +207,54 @@ For other tools, look up each operation's required permissions in the REST refer
 account out of administrator groups and check for broader grants through other groups or global authorizations.
 Test the actual account against the data it should see.
 
+Run started with `--mcp` alone has no Admin webapp. You can add `--webapps` to use Admin or provision the account
+through REST. For Run's built-in identity service, the following script creates user `mcpagent`, adds it to a new
+group `mcpreaders` and grants the permissions above **across all definitions, deployments and tasks**.
+Use fresh IDs. The default identity service rejects hyphens in user and group IDs.
+
+Save the script, replace the example URL and run it with Bash, `base64`, `curl` 7.55 or later and `jq`.
+Enter the administrator credentials and a new password at the prompts. The script stops on the first HTTP error. Earlier changes remain in place,
+so check which steps succeeded before retrying.
+
+~~~bash
+#!/usr/bin/env bash
+set -eo pipefail
+BPMS=https://bpms.example.org/engine-rest
+IFS= read -rp 'Administrator username: ' admin
+IFS= read -rsp 'Administrator password: ' password; printf '\n'
+IFS= read -rsp 'New mcpagent password: ' agent_password; printf '\n'
+: "${agent_password:?A password is required}"
+
+auth=$(printf '%s:%s' "$admin" "$password" | base64 | tr -d '\n')
+unset password
+rest() {
+  curl -fsS -H @<(printf 'Authorization: Basic %s\n' "$auth") \
+    -H 'Content-Type: application/json' "$BPMS$1" "${@:2}"
+}
+
+printf '%s' "$agent_password" | jq -Rs \
+  '{profile: {id: "mcpagent", firstName: "MCP", lastName: "Agent"}, credentials: {password: .}}' |
+  rest /user/create --data-binary @-
+unset agent_password
+rest /group/create -d '{"id":"mcpreaders","name":"MCP readers"}'
+rest /group/mcpreaders/members/mcpagent -X PUT
+
+grant() {
+  jq -n --argjson resource "$1" --args \
+    '{type: 1, groupId: "mcpreaders", resourceType: $resource, resourceId: "*", permissions: $ARGS.positional}' \
+    "${@:2}" | rest /authorization/create --data-binary @-
+}
+grant 9 READ                                      # Deployment
+grant 6 READ READ_INSTANCE READ_TASK READ_HISTORY # Process Definition
+grant 10 READ                                     # Decision Definition
+grant 14 READ                                     # Decision Requirements Definition
+grant 7 READ                                      # Task
+~~~
+
+Type `1` creates a grant. See the [authorization service]({{< ref "/user-guide/process-engine/authorization-service.md" >}})
+for resource types and permissions. Connect your MCP client as `mcpagent` and call `search_process_instances`
+for a known running instance to verify access.
+
 See the [curated tool reference]({{< ref "/user-guide/mcp-tool-reference.md" >}}) for the effect and REST operations behind each tool.
 
 ### Full REST profile
