@@ -64,3 +64,26 @@ docker run --rm -p 127.0.0.1:8080:8080 \
 The explicit wrapper is needed because a Docker command replaces the image's default command.
 Add `--webapps` if you also need the web applications. Connect to `http://127.0.0.1:8080/mcp`
 for this local test. Use TLS outside the local test and follow the [MCP server]({{< ref "/user-guide/mcp-server.md" >}}) guide for client setup.
+
+For TLS, either terminate it at a reverse proxy that forwards `/mcp` to the container over a private network, or let
+Run serve HTTPS with a mounted key store. Run then listens on its HTTPS port, for example:
+
+~~~bash
+read -rsp 'Initial administrator password: ' EXIMEEBPMS_BPM_ADMINUSER_PASSWORD; echo
+: "${EXIMEEBPMS_BPM_ADMINUSER_PASSWORD:?Password required}"
+export EXIMEEBPMS_BPM_ADMINUSER_PASSWORD
+docker run --rm -p 8443:8443 \
+  -v /path/to/keystore.p12:/certs/keystore.p12:ro \
+  -e SERVER_PORT=8443 \
+  -e SERVER_SSL_KEY_STORE=/certs/keystore.p12 \
+  -e SERVER_SSL_KEY_STORE_TYPE=PKCS12 \
+  -e SERVER_SSL_KEY_STORE_PASSWORD \
+  -e EXIMEEBPMS_BPM_ADMINUSER_PASSWORD \
+  -e EXIMEEBPMS_BPM_RUN_AUTH_ENABLED=true \
+  -e EXIMEEBPMS_BPM_AUTHORIZATION_ENABLED=true \
+  "${RUN_IMAGE:?Set RUN_IMAGE to an Enterprise Run image}" ./eximeebpms.sh --mcp
+~~~
+
+Export `SERVER_SSL_KEY_STORE_PASSWORD` in the shell first, and use a certificate whose host name your client connects to.
+Without `EXIMEEBPMS_BPM_ADMINUSER_PASSWORD`, Run creates the `demo` administrator with the password `demo` whenever no
+`demo` user exists.

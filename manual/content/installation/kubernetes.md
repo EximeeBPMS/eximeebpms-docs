@@ -118,8 +118,18 @@ The high-availability, OpenShift, and security-hardening guidance above applies 
 ## MCP in Enterprise Run
 
 Use the repository and tag of an Enterprise Run image with MCP, and keep the pull credentials configured above.
-Set these values alongside your existing configuration. Create the `run-admin` Secret with a
-`password` key before installation if you want to bootstrap the `demo` user on a new database.
+Set these values alongside your existing configuration. These values bootstrap the `demo` administrator on a new
+database and reference the `run-admin` Secret, which must exist before installation, for example:
+
+~~~bash
+read -rsp 'Initial administrator password: ' RUN_ADMIN_PASSWORD; echo
+kubectl create secret generic run-admin --from-file=password=<(printf '%s' "$RUN_ADMIN_PASSWORD")
+unset RUN_ADMIN_PASSWORD
+~~~
+
+Keep these entries and the Secret also on an existing database: Run creates the `demo` administrator whenever no
+`demo` user exists, and without the entries it would use the default password `demo`. The pod does not start until
+the Secret exists.
 
 ~~~yaml
 image:

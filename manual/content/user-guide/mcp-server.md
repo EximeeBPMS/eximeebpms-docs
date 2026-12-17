@@ -9,7 +9,7 @@ menu:
 ---
 
 {{< note title="Enterprise Edition only" class="warning" >}}
-Use Java 21 or later with an Enterprise Run distribution or Spring Boot starter that includes MCP.
+Use Java 21 or 25 with an Enterprise Run distribution or Spring Boot starter that includes MCP.
 {{< /note >}}
 
 The Model Context Protocol (MCP) server lets an AI agent inspect and operate the process engine over Streamable HTTP.
@@ -43,8 +43,8 @@ enforce access control. Treat process data returned to the agent as untrusted in
    your client. Use the certificate's hostname and the configured HTTPS port in the client URL.
 4. Run `./start.sh --mcp` or `start.bat --mcp`. This includes the REST API. Add `--webapps` if you also need
    Cockpit, Tasklist or Admin. Check the startup log for `STARTER-MCP001` and the endpoint path. The message says whether the
-   REST API authentication and the engine authorization were detected or could not be verified; with a Run that
-   started, both were detected.
+   REST API authentication and the engine authorization were detected or could not be verified. When Run starts
+   without `eximeebpms.bpm.run.mcp.allow-unauthenticated`, both were detected.
 
 ### Production configuration
 
@@ -64,7 +64,7 @@ Run stops the entire application if it cannot verify protection. Correct the rep
 | Code | What to check |
 | --- | --- |
 | `RUN-CR005` | Set both `eximeebpms.bpm.run.auth.enabled` and `eximeebpms.bpm.authorization.enabled` to `true`. Remove any override of `eximeebpms.bpm.mcp.rest.base-url` so tools use this Run's REST API. |
-| `RUN-CR006` | Register Jersey as a servlet. A Jersey filter can handle requests before authentication. |
+| `RUN-CR006` | Remove `spring.jersey.type=filter`; Run registers Jersey as a servlet by default. A Jersey filter can handle requests before authentication. |
 | `RUN-CR007` | Remove `eximeebpms.cfg.xml` and `activiti-context.xml` from the classpath. These files can create engines after the startup check. |
 | `RUN-CR008` | Enable authorization in every engine. Check whether a plugin turns it off. |
 
@@ -91,6 +91,27 @@ Secure `engine-rest` with an authentication filter, enable engine authorization 
 `eximeebpms.bpm.mcp.enabled=true`. The starter logs `STARTER-MCP002` and continues if it cannot confirm either
 protection. Your application is responsible for both. Check that a call without credentials fails and a restricted
 account cannot perform a forbidden operation. A successful tool listing alone does not test REST access.
+
+The starter confirms REST authentication only for an enabled `ProcessEngineAuthenticationFilter` that is registered
+through a `FilterRegistrationBean` and whose URL pattern covers the REST application path, for example `/engine-rest/*`,
+or that has no pattern at all. This registration uses HTTP Basic authentication against the engine's users:
+
+```java
+@Bean
+public FilterRegistrationBean<ProcessEngineAuthenticationFilter> restAuthentication() {
+  FilterRegistrationBean<ProcessEngineAuthenticationFilter> registration =
+      new FilterRegistrationBean<>(new ProcessEngineAuthenticationFilter());
+  registration.addUrlPatterns("/engine-rest/*");
+  registration.addInitParameter("authentication-provider",
+      "org.eximeebpms.bpm.engine.rest.security.auth.impl.HttpBasicAuthenticationProvider");
+  return registration;
+}
+```
+
+Use the pattern of your REST path if you changed `spring.jersey.application-path`.
+If Spring Security or another filter protects the REST API instead, the starter cannot inspect it and logs
+`STARTER-MCP002` on every start. That warning is then expected: verify the protection with the checks above.
+Enable engine authorization with `eximeebpms.bpm.authorization.enabled=true`.
 
 ## Connect a client
 
@@ -132,7 +153,8 @@ Run's REST CORS settings do not apply to MCP.
 
 ## Choose a tool
 
-Use `tools/list` to read each tool's description, annotations and `inputSchema`. The schema lists argument names,
+The [curated tool reference]({{< ref "/user-guide/mcp-tool-reference.md" >}}) lists every tool with its effect and REST
+operations. Use `tools/list` to read each tool's description, annotations and `inputSchema`. The schema lists argument names,
 types, defaults and conditions. Use the optional `engine` argument for a named engine. Omit it for the default engine.
 To list engines call `get_engine_info` with `{"action":"getProcessEngineNames"}`.
 
@@ -167,11 +189,23 @@ For one historic record pass just `id` and `history=true`. For another page pass
 
 ### Read-only account example
 
-Create a dedicated user and group, then grant the group **Read** on the **Deployment** resource
-with resource ID `*` to allow `search_deployments` across deployments. Use a specific deployment ID to
-scope access to that deployment. For other tools, look up each operation's required permissions in the
-REST reference before adding grants. Keep the account out of administrator groups and check for broader
-grants through other groups or global authorizations. Test the actual account against the data it should see.
+Create a dedicated user and group, then grant the group read permissions for the data the agent monitors. With
+resource ID `*` these grants cover all definitions; use a definition key or deployment ID to scope them.
+
+| Tools | Resource | Permissions |
+| --- | --- | --- |
+| `search_deployments` | Deployment | `READ` |
+| `search_process_definitions` | Process Definition | `READ`; `READ_INSTANCE` for the instance and incident counts of the statistics |
+| `get_diagram` | Process Definition, Decision Definition or Decision Requirements Definition | `READ` on the resource of the diagram; `READ_INSTANCE` on the Process Definition with `highlightInstanceId` |
+| `search_process_instances`, `search_variables`, `search_incidents` | Process Definition | `READ_INSTANCE` |
+| `search_jobs` | Process Definition | `READ_INSTANCE`; `READ` for job definitions |
+| `search_tasks` | Process Definition | `READ_TASK`; `READ` on Task `*` for the candidate group counts |
+| Process-related searches with `history=true` | Process Definition | `READ_HISTORY` |
+
+Instead of `READ_INSTANCE` or `READ_TASK` on the definition you can grant `READ` on **Process Instance** or **Task**.
+For other tools, look up each operation's required permissions in the REST reference before adding grants. Keep the
+account out of administrator groups and check for broader grants through other groups or global authorizations.
+Test the actual account against the data it should see.
 
 See the [curated tool reference]({{< ref "/user-guide/mcp-tool-reference.md" >}}) for the effect and REST operations behind each tool.
 
@@ -194,7 +228,7 @@ All settings below use the prefix `eximeebpms.bpm.mcp.` and apply to both profil
 | `full-profile.enabled` | Boolean | false | Enable `/mcp/full` alongside the curated profile. |
 | `limits.default-max-results` | Integer | 20 | Page size when omitted |
 | `limits.max-results` | Integer | 200 | Larger pages are capped. A lower engine query limit takes precedence. |
-| `limits.max-binary-size` | Data size | 1 MB | Maximum binary content sent or received |
+| `limits.max-binary-size` | Data size | 1 MB | Maximum binary content sent or received in one call. A request body may hold it as base64 plus 4 MB for the other arguments; a larger body gets HTTP 413. |
 | `limits.max-response-size` | Data size | 4 MB | Larger non-binary REST responses fail the call |
 | `limits.max-in-flight-calls` | Integer | 16 | Excess calls are rejected immediately |
 | `rest.connect-timeout` | Duration | 10s | Time to connect to REST |
@@ -203,6 +237,10 @@ All settings below use the prefix `eximeebpms.bpm.mcp.` and apply to both profil
 
 A remote REST target receives the caller's credentials. HTTPS is required except on loopback. The target is fixed
 at startup. The server does not retry calls automatically. After a timeout check the engine state before repeating a write.
+
+The endpoint also refuses, before it checks credentials, a request body that is still arriving after 30 seconds
+(HTTP 408) and a message of more than 100,000 JSON tokens or nested deeper than 100 levels (a JSON-RPC error). Every
+name, value and bracket counts as a token. Send binary content as one base64 string, not as an array of numbers.
 
 ## Troubleshoot client calls
 
@@ -214,7 +252,8 @@ at startup. The server does not retry calls automatically. After a timeout check
 | HTTP 503 with `Retry-After`, or an MCP busy error | Reduce concurrency. Wait before retrying a read. |
 | Fixed text such as “the request was rejected” or “not found” | The REST response may be empty or may repeat a request value that MCP suppresses. Check the REST logs if you are authorized to see them. |
 | No REST target in a WAR deployment | Set `eximeebpms.bpm.mcp.rest.base-url` explicitly when using an external servlet container. |
-| Local HTTPS with client authentication required | The loopback MCP client does not present a client certificate. Use a compatible REST target or terminate client TLS upstream and protect the private connector. |
+| Local HTTPS with client authentication required (`STARTER-MCP011` at startup) | The loopback MCP client does not present a client certificate. Set `server.ssl.client-auth` to `want` or `none`. Alternatively set `rest.base-url` to an engine REST connector that does not require one and protect that connector; Run accepts it only with `allow-unauthenticated=true` (`RUN-CR005`). |
+| HTTP 413 or 408 from the MCP endpoint | The request body is larger than the limit derived from `limits.max-binary-size`, or was still arriving after 30 seconds. |
 
 ## Logging
 
@@ -231,6 +270,7 @@ Use the category `org.eximeebpms.bpm.spring.boot.starter.mcp`. The codes below s
 | `008` | DEBUG | Reason for rejecting a malformed request |
 | `009` | Startup failure | A category still logs more detail than allowed. Check the category named in the message. |
 | `010` | Startup failure | Spring Boot cannot read or set logging levels. Keep its logging system enabled. |
+| `011` | WARN | The web server requires a client certificate, which the tools' REST client does not present |
 
 With MCP enabled, startup restricts MCP SDK, Apache HTTP client, REST exception and JSON schema validator logging
 across the application to INFO or less detail, including explicit child logger settings.

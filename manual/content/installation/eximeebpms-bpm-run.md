@@ -38,7 +38,7 @@ If you need to install Java Runtime Environment, you can [find the download from
 
 ## Optional MCP server in Enterprise
 
-Use Java 21 or later and unpack an Enterprise Run distribution that includes `--mcp`.
+Use Java 21 or 25 and unpack an Enterprise Run distribution that includes `--mcp`.
 In the shell that starts Run, check the Java executable selected by the launcher.
 
 - On Linux and macOS, if `JAVA` is set, run `"$JAVA" -version`. Otherwise, if `JAVA_HOME` is set, run `"$JAVA_HOME/bin/java" -version`.

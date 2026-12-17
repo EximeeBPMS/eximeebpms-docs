@@ -87,7 +87,7 @@ The start scripts (`start.bat` for Windows, `start.sh` for Linux/Mac) accept the
   </tr>
   <tr>
       <td><code>--mcp</code></td>
-      <td>Enables the MCP server and its REST API. Requires REST authentication and engine authorization.</td>
+      <td>Enables the MCP server and its REST API (Enterprise Edition only). Requires REST authentication and engine authorization.</td>
       <td><code>disabled</code></td>
   </tr>
   <tr>
@@ -132,6 +132,10 @@ EximeeBPMS Run is also available as a Docker image. Please see the EximeeBPMS Ru
 By default, EximeeBPMS Run launches with the web apps, REST API and example modules. If you want to enable only a subset of them, execute the start script through a command-line interface with any of the `--webapps`, `--rest` or `--example` properties to enable the specific modules.
 
 ### MCP server
+
+{{< note title="Enterprise Edition only" class="warning" >}}
+The MCP server is available in Enterprise Run distributions only.
+{{< /note >}}
 
 In Enterprise, `./start.sh --mcp` or `start.bat --mcp` starts the [MCP server]({{< ref "/user-guide/mcp-server.md" >}})
 at `/mcp` and includes REST. Add `--webapps` for the web applications. The default launch leaves MCP off.

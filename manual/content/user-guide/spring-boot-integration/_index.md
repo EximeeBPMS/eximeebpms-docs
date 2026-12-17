@@ -32,7 +32,7 @@ This will add the EximeeBPMS engine v.{{< minor-version >}}.0 to your dependenci
 Other starters that can be used are: 
 
 * [`eximeebpms-bpm-spring-boot-starter-rest`](rest-api)
-* [`eximeebpms-bpm-spring-boot-starter-mcp`]({{< ref "/user-guide/mcp-server.md#start-in-spring-boot" >}}) includes the REST starter. Secure the REST API and enable engine authorization before setting `eximeebpms.bpm.mcp.enabled=true` in a servlet application.
+* [`eximeebpms-bpm-spring-boot-starter-mcp`]({{< ref "/user-guide/mcp-server.md#start-in-spring-boot" >}}) (Enterprise Edition only) includes the REST starter. Secure the REST API and enable engine authorization before setting `eximeebpms.bpm.mcp.enabled=true` in a servlet application.
 * [`eximeebpms-bpm-spring-boot-starter-webapp`](webapps)
 * [`eximeebpms-bpm-spring-boot-starter-external-task-client`]({{< ref "/user-guide/ext-client/spring-boot-starter.md" >}})
 

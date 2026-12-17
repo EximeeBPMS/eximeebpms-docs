@@ -2,6 +2,10 @@
 title: "MCP tool reference"
 description: "Curated Enterprise MCP tools, their effects and engine REST operations."
 weight: 52
+menu:
+  main:
+    identifier: "user-guide-mcp-tool-reference"
+    parent: "user-guide-mcp-server"
 ---
 
 {{< note title="Enterprise Edition only" class="warning" >}}
