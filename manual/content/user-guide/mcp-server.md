@@ -97,6 +97,10 @@ through a `FilterRegistrationBean` and whose URL pattern covers the REST applica
 or that has no pattern at all. This registration uses HTTP Basic authentication against the engine's users:
 
 ```java
+import org.eximeebpms.bpm.engine.rest.security.auth.ProcessEngineAuthenticationFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.context.annotation.Bean;
+
 @Bean
 public FilterRegistrationBean<ProcessEngineAuthenticationFilter> restAuthentication() {
   FilterRegistrationBean<ProcessEngineAuthenticationFilter> registration =
@@ -111,6 +115,8 @@ public FilterRegistrationBean<ProcessEngineAuthenticationFilter> restAuthenticat
 Use the pattern of your REST path if you changed `spring.jersey.application-path`.
 If Spring Security or another filter protects the REST API instead, the starter cannot inspect it and logs
 `STARTER-MCP002` on every start. That warning is then expected: verify the protection with the checks above.
+When you set `eximeebpms.bpm.mcp.rest.base-url`, the starter always logs `STARTER-MCP002` because local
+filters cannot confirm authentication at the remote REST API. Verify authentication and authorization on that target.
 Enable engine authorization with `eximeebpms.bpm.authorization.enabled=true`.
 
 ## Connect a client
@@ -195,7 +201,8 @@ resource ID `*` these grants cover all definitions; use a definition key or depl
 | Tools | Resource | Permissions |
 | --- | --- | --- |
 | `search_deployments` | Deployment | `READ` |
-| `search_process_definitions` | Process Definition | `READ`; `READ_INSTANCE` for the instance and incident counts of the statistics |
+| `search_process_definitions` | Process Definition | `READ`; `READ_INSTANCE` for the instance and incident counts in `searchProcessDefinitionSummaries` |
+| `get_process_definition_statistics` | Process Definition | `READ` and `READ_INSTANCE` for runtime statistics, `READ_HISTORY` for historic activity statistics |
 | `get_diagram` | Process Definition, Decision Definition or Decision Requirements Definition | `READ` on the resource of the diagram; `READ_INSTANCE` on the Process Definition with `highlightInstanceId` |
 | `search_process_instances`, `search_variables`, `search_incidents` | Process Definition | `READ_INSTANCE` |
 | `search_jobs` | Process Definition | `READ_INSTANCE`; `READ` for job definitions |
