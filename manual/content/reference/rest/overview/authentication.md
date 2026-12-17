@@ -1,7 +1,7 @@
 ---
 
 title: "Configure Authentication"
-description: "Switch on HTTP Basic Authentication for the REST API by adding the authentication servlet filter."
+description: "Configure HTTP Basic for REST or use JWT access tokens in Enterprise Run and Spring Boot."
 weight: 10
 
 menu:
@@ -74,3 +74,73 @@ the following init-param has to be set:
 ```
 
 In the example above the value is empty because the RESTEasy filter mapping is `/\*` and a servlet with that mapping would have an empty servlet path. Similarly, the filter mapping url `/rest/\*` maps to the init-param `/rest` and so on.
+
+## Enterprise Edition
+
+### JWT access tokens
+
+In Run, start with `./start.sh --rest --oauth2` and add these settings to the active YAML configuration.
+Use your issuer's exact URL and an audience reserved for API access tokens. Replace the demo password
+before starting with a new database. Grant engine permissions to the mapped user or groups.
+
+```yaml
+eximeebpms.bpm:
+  run.auth:
+    enabled: true
+    authentication: oauth2
+  authorization.enabled: true
+  oauth2.resource-server:
+    user-claim: sub
+    required-scopes: [engine-rest]
+spring.security.oauth2.resourceserver.jwt:
+  issuer-uri: https://idp.example.org/realms/bpm
+  audiences: [eximeebpms-rest]
+```
+
+With `eximeebpms.bpm.run.auth.enabled=true`, choose `eximeebpms.bpm.run.auth.authentication`
+according to the clients that need access.
+
+| Run mode | Credentials accepted by REST and protected Actuator endpoints |
+| --- | --- |
+| `basic` (default) | HTTP Basic |
+| `oauth2` | Bearer JWT |
+| `basic,oauth2` | Either scheme, one per request |
+
+Run derives the resource server switches from this list. Conflicting switches, unknown or duplicate methods
+and missing bearer prerequisites stop startup. With authentication disabled, the method list alone leaves
+REST open. See [Run monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#http-export-and-authentication" >}})
+for session precedence and access rules. In an embedded application use the
+[Spring Security starter]({{< ref "/user-guide/spring-boot-integration/spring-security.md#rest-access-tokens" >}}).
+
+Send one `Authorization: Bearer <access token>` header per request over HTTPS. A web application cookie alone
+cannot authenticate a REST request. Use `GET /engine-rest/authentication/me` to check the engine identifier.
+The engine list at `/engine-rest/engine` remains public. A rejected token returns HTTP 401 with
+`invalid_token`. A valid token missing required scopes returns 403 with `insufficient_scope`.
+Engine authorization then determines which operations the caller can perform.
+
+### Identity and validation
+
+The following properties share the prefix `eximeebpms.bpm.oauth2.resource-server`.
+
+| Property | Default | Effect |
+| --- | --- | --- |
+| `user-claim` | `sub` | Required nonblank string used as the engine user ID. Authorization errors can show this ID. |
+| `group-claim` | Unset | Look up groups through the identity service. When configured, use only the claim's string or array values. A missing claim gives no groups. |
+| `group-claim-delimiter` | Comma | Splits a single string containing multiple group IDs. |
+| `required-scopes` | Empty | Require every listed value in `scope` or `scp` for bearer requests. Basic bypasses this check. |
+| `required-claims` | Empty | Require exact string values, for example `{typ: Bearer}` for Keycloak access tokens. |
+| `jws-algorithms` | RS256, ES256, PS256 | Allowed asymmetric signatures. |
+| `clock-skew` | 60s | Timestamp tolerance. |
+| `http-timeout` | 5s | Connect and read timeout for discovery and signing keys. |
+| `discovery-retry-initial`, `discovery-retry-max` | 1s, 60s | Failed discovery retries use increasing delays up to the maximum. |
+
+Choose stable, issuer-controlled IDs. Prevent users from choosing a name or group that matches a privileged
+local account or group. Use an opaque identifier if displaying an email address would disclose personal data.
+Database identity lookup supports web application OAuth2 login alongside REST. For LDAP lookup, disable
+the web application OAuth2 identity provider with `eximeebpms.bpm.oauth2.identity-provider.enabled=false`.
+
+The resource server discovers signing keys on first use. Both the issuer and key set require HTTPS except
+on loopback. Redirects are rejected. A discovery failure can cause 401 even after successful startup.
+Tokens need a valid signature, matching issuer, an accepted audience and an expiration time. Sender-constrained
+tokens with `cnf` are rejected. Keep the API audience off ID tokens. If both token types share that audience,
+a signed ID token may pass the same checks unless an access-token-specific claim distinguishes them.
