@@ -115,7 +115,10 @@ for session precedence and access rules. In an embedded application use the
 Send one `Authorization: Bearer <access token>` header per request over HTTPS. A web application cookie alone
 cannot authenticate a REST request. Use `GET /engine-rest/authentication/me` to check the engine identifier.
 The engine list at `/engine-rest/engine` remains public. A rejected token returns HTTP 401 with
-`invalid_token`. A valid token missing required scopes returns 403 with `insufficient_scope`.
+`invalid_token`. On protected engine resources this includes a token that passes validation but
+whose configured user claim is missing, blank or not a string. The response then carries only the
+`invalid_token` bearer challenge, also with Basic enabled. On such a 401, also check the `user-claim`
+mapping. A valid token missing required scopes returns 403 with `insufficient_scope`.
 Engine authorization then determines which operations the caller can perform.
 
 ### Identity and validation
