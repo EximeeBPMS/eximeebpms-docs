@@ -242,24 +242,25 @@ in the URL printed by `codex mcp login eximeebpms --no-browser`. For VS Code, co
 server in `mcp.json` and follow its sign-in prompt. Use the callback reported by that client.
 
 Local Linux checks used mixed mode (`basic,oauth2`) at `/mcp` with Keycloak 26.8.1.
-Discovery means the client retrieved resource metadata. Interactive login records reported browser sign-in. The Claude Code 2.1.352
-and Codex CLI 0.179.0 checks used pre-registered public clients configured to require PKCE S256.
+Discovery means the client retrieved resource metadata. Interactive login records reported
+browser sign-in. The Claude Code 2.1.352 and Codex CLI 0.179.0 checks used pre-registered public
+clients configured to require PKCE S256.
 
 | Client | Static Basic | Static Bearer JWT | Discovery | Interactive login |
 | --- | --- | --- | --- | --- |
-| Claude Code 2.1.348 | Connected | Connected | Retrieved metadata | Unverified |
+| Claude Code 2.1.348 | Connected | Connected | Retrieved metadata | — |
 | Claude Code 2.1.352 | — | — | — | Signed in, tool call |
-| Codex CLI 0.178.0 | 75 tools | 75 tools | Retrieved metadata | Unverified |
+| Codex CLI 0.178.0 | 75 tools | 75 tools | Retrieved metadata | — |
 | Codex CLI 0.179.0 | — | — | — | Signed in, tool call |
-| VS Code 1.151.0 | 75 tools | 75 tools | Resource and authorization server metadata | Unverified |
+| VS Code 1.151.0 | 75 tools | 75 tools | Resource and authorization server metadata | — |
 
 A dash indicates no recorded result for that version. Tool call means that after signing in as
 `alice`, the user reported that `get_current_user` returned `alice` in that client. The Keycloak
 admin API showed a user session and an offline session for `alice` on each client. Keycloak's
 Trusted Hosts policy rejected dynamic registration for Codex CLI 0.178.0.
 
-Cursor and hosted ChatGPT remain unverified. If a client ignores a static header during discovery,
-use its OAuth flow. For headless use, obtain a JWT through a confidential client's client credentials
+If a client ignores a static header during discovery, use its OAuth flow.
+For headless use, obtain a JWT through a confidential client's client credentials
 grant and supply `Authorization: Bearer <access token>` on every request. Refresh it before expiry.
 Map the service account to a dedicated engine identity. Verify that the issuer includes the required
 scopes and user claim. An application role alone does not satisfy a delegated scope check.
