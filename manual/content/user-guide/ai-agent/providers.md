@@ -66,6 +66,47 @@ cannot name a configured provider. JDBC schema V3 adds nullable `PROVIDER_REF_`
 columns to the instance and history tables. Apply the new migration before
 starting an upgraded worker when automatic schema updates are disabled.
 
+## The catalog for modelers
+
+A modeler can offer these as choices instead of typed text: the configured providers, the models
+of a provider, the tools of an MCP client, the memory stores and the names of the secrets. The
+worker reads them from its own configuration and from the providers; it never returns an
+endpoint, an API key, a header or a secret's value. The Actuator endpoint `aiagentcatalog` is off
+until `management.endpoint.aiagentcatalog.access=read-only` is set and `aiagentcatalog` is exposed;
+the bundle answers it only to a user with the `catalog` role (see
+[JDBC Storage and Administration]({{< ref "/user-guide/ai-agent/jdbc-storage.md" >}}) for the
+roles, HTTP Basic and OIDC). A modeler that runs in a browser also needs
+`management.endpoints.web.cors.*` for its origin. An application that embeds the Spring Boot
+starter instead of the bundle brings its own security: the starter adds none, and the enabled
+endpoint would show the provider names, MCP clients and secret names to anyone who can reach it.
+
+| Request | Answer |
+| --- | --- |
+| `GET /actuator/aiagentcatalog` | The provider types, the configured providers (name, `label`, type, default model, whether usable and why not), whether inline settings are allowed, the MCP clients, the memory stores |
+| `GET /actuator/aiagentcatalog/providers/<name>` | The models of the provider, a page of them: `purpose=agent` (default) leaves out models known not to call tools, `purpose=task` does not; `q` filters, `offset` and `limit` (50, at most 200) page |
+| `GET /actuator/aiagentcatalog/mcp-clients/<id>/tools` | The tool names and descriptions of an HTTP or SSE MCP client; a stdio client is not opened and answers `unsupported` |
+| `GET /actuator/aiagentcatalog/secrets` | The names of the secrets, and whether the list is complete |
+
+The models are the provider's own list, cut to the provider's `models` allowlist; OpenAI's own
+list is cut to its chat models. The list is kept for `model-catalog.ttl` (one hour), and a failure
+for 30 seconds. A provider that cannot be asked answers `unavailable` with the reason, and the
+exact entries of its allowlist are still offered. A custom provider type lists models by
+overriding both `ChatModelProvider#listsModels` (returning `true`) and `listModels`, which says why it
+cannot with a `ModelListingException`; otherwise its answer is `unsupported`, and any other exception
+is shown as a fixed text. One listing takes at most 30 seconds in all, and a request waits at most 3
+seconds for another request's listing of the same provider.
+
+The names of the secrets are those the worker's secret providers can list that are valid
+placeholder names and resolve. The environment provider lists
+`eximeebpms.connectors.secrets.NAME` and `EXIMEEBPMS_CONNECTORS_SECRETS_NAME`. A custom
+`SecretProvider` lists its names by implementing `names()`; the answer then says `complete: false`
+and a modeler lets the analyst type a name. Set `eximeebpms.connectors.management.catalog.secrets.enabled=false`
+to not list the names at all.
+
+To let elements name only a configured provider and a model, set
+`eximeebpms.connectors.aiagent.inline-providers.enabled=false`. An element that still carries
+inline provider settings then raises an incident without retries, naming the setting.
+
 ## Inline provider settings and secrets
 
 An element may instead supply `provider.type`, `provider.model` and other

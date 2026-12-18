@@ -112,6 +112,7 @@ Prefix `eximeebpms.connectors.aiagent.providers.<name>`:
 | `type` | Required | `openai`, `anthropic`, or registered custom provider type |
 | `model` | Required | Default provider model name |
 | `models` | `["*"]` | Allowed model names or `*` patterns. The default model must match. |
+| `label` | The provider's name | A name for people, which the catalog shows to a modeler |
 | `api-key` | Required for built-ins | Runtime credential; keep outside BPMN |
 | `api` | `responses` | OpenAI API family; alternative `chatCompletions` |
 | `endpoint` | Vendor endpoint | Runtime API base URL override |
@@ -120,6 +121,20 @@ Prefix `eximeebpms.connectors.aiagent.providers.<name>`:
 | `timeout` | `10m` | Whole model-call timeout |
 | `options` | Empty map | Provider-specific allowed native options |
 | `prompt-cache` | `5m` on Anthropic's API; off with `endpoint` or with `cache_control` in `options` | Anthropic prompt caching: `none`, `5m` or `1h`; not together with `cache_control` in `options`; ignored by OpenAI. From the first release after `1.2.0-ee` |
+
+Prefix `eximeebpms.connectors.aiagent`, for the catalog of providers and models:
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `model-catalog.ttl` | `1h` | How long a provider's model list is kept; a failure is kept 30 seconds |
+| `inline-providers.enabled` | `true` | `false` refuses an input `provider` without `ref` with an incident without retries |
+
+Prefix `eximeebpms.connectors.management.catalog`, for the endpoint `aiagentcatalog`:
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `secrets.enabled` | `true` | `false` removes the list of secret names |
+| `tools.ttl` | `5m` | How long the tools an MCP client listed are kept; a failure is kept 30 seconds |
 
 Read [Providers]({{< ref "/user-guide/ai-agent/providers.md" >}}) for the option
 allow lists, inline-provider restrictions and secret boundaries. Unknown or
@@ -169,6 +184,7 @@ Prefix `eximeebpms.connectors.mcp`:
 | --- | --- | --- |
 | `max-message-size` | `4MB` | Maximum inbound server message |
 | `timeout` | `30s` | Default positive request timeout |
+| `clients.<id>.label` | The client's id | A name for people, which the catalog shows to a modeler |
 | `clients.<id>.type` | Required | `stdio`, `http` or `sse` |
 | `clients.<id>.command` | None | Stdio program, allowed only in runtime configuration |
 | `clients.<id>.args[]` | Empty | Program arguments |
