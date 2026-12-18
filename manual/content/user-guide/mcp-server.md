@@ -241,23 +241,18 @@ set the server's `oauth.client_id` and `oauth.callback_port` and check the actua
 in the URL printed by `codex mcp login eximeebpms --no-browser`. For VS Code, configure an HTTP
 server in `mcp.json` and follow its sign-in prompt. Use the callback reported by that client.
 
-Local Linux checks used mixed mode (`basic,oauth2`) at `/mcp` with Keycloak 26.8.1.
-Discovery means the client retrieved resource metadata. Interactive login records reported
-browser sign-in. The Claude Code 2.1.352 and Codex CLI 0.179.0 checks used pre-registered public
-clients configured to require PKCE S256.
+The local Linux checks used EximeeBPMS Run in mixed mode (`basic,oauth2`) at `/mcp` with
+Keycloak 26.8.1. Each MCP client used its own pre-registered public OAuth client configured to
+require PKCE S256. The user signed in through the browser in both checks.
 
-| Client | Static Basic | Static Bearer JWT | Discovery | Interactive login |
-| --- | --- | --- | --- | --- |
-| Claude Code 2.1.348 | Connected | Connected | Retrieved metadata | — |
-| Claude Code 2.1.352 | — | — | — | Signed in, tool call |
-| Codex CLI 0.178.0 | 75 tools | 75 tools | Retrieved metadata | — |
-| Codex CLI 0.179.0 | — | — | — | Signed in, tool call |
-| VS Code 1.151.0 | 75 tools | 75 tools | Resource and authorization server metadata | — |
+| Client | Interactive login |
+| --- | --- |
+| Claude Code 2.1.352 | Signed in, tool call |
+| Codex CLI 0.179.0 | Signed in, tool call |
 
-A dash indicates no recorded result for that version. Tool call means that after signing in as
-`alice`, the user reported that `get_current_user` returned `alice` in that client. The Keycloak
-admin API showed a user session and an offline session for `alice` on each client. Keycloak's
-Trusted Hosts policy rejected dynamic registration for Codex CLI 0.178.0.
+Tool call means that after signing in as `alice`, the user reported that `get_current_user`
+returned `alice` in that client. The Keycloak admin API showed a user session and an offline
+session for `alice` on each client.
 
 If a client ignores a static header during discovery, use its OAuth flow.
 For headless use, obtain a JWT through a confidential client's client credentials
