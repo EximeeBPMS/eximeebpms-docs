@@ -156,7 +156,7 @@ for MySQL with the shipped MariaDB driver.
 4. Only after all SQL succeeded, register that exact range, for example:
 
    ```sh
-   java -jar eximeebpms-agent-schema-tool-<version>.jar register-applied --from 0 --to 1 --confirm --config /secure/agent-db.properties
+   java -jar eximeebpms-agent-schema-tool-<version>.jar register-applied --from 0 --to 3 --confirm --config /secure/agent-db.properties
    ```
 
    `--from` must match the current successful version; `--to` must be known to
@@ -279,9 +279,11 @@ result reuse or full-content capture. Engine database ERDs are unchanged: these
 are separate worker tables.
 
 For a manual upgrade from schema 1, use the matching 1.3.0 SQL archive and the
-manual procedure above: stop workers, apply only the V2 script for the database
-and prefix, then `register-applied --from 1 --to 2 --confirm` and `validate`.
-Do not rerun V1 on an existing schema.
+manual procedure above. The current schema also includes V3. From schema 1,
+apply V2 followed by V3 for the database and prefix, then run
+`register-applied --from 1 --to 3 --confirm` and `validate`. From schema 2,
+apply only V3 and use `register-applied --from 2 --to 3 --confirm`.
+Do not rerun migrations already applied.
 
 `PENDING_COMP` saves each generated completion before its first send, so the
 result exists before the engine can expose an incident or the worker can restart. It works with either JDBC memory or JDBC
@@ -329,3 +331,11 @@ are being removed; it does not make V1 an adequate erasure endpoint.
 
 Repeat through V2 any erasure served by V1 after V2 data was written. If a V2
 erasure worker is not yet available, pause erasure requests during the upgrade.
+
+## Schema 3 and configured provider references
+
+`V3__provider_reference.sql` adds nullable `PROVIDER_REF_` columns to
+`INSTANCE` and `HISTORY_ITEM`. Existing rows retain their values and have a
+null reference. New named-provider calls record the configured provider name.
+Inline calls have a null reference. The migration is additive. Earlier workers
+can use the schema but leave these columns empty on their history rows.

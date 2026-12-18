@@ -110,7 +110,8 @@ Prefix `eximeebpms.connectors.aiagent.providers.<name>`:
 | Property | Default | Meaning |
 | --- | --- | --- |
 | `type` | Required | `openai`, `anthropic`, or registered custom provider type |
-| `model` | Required | Provider model name |
+| `model` | Required | Default provider model name |
+| `models` | `["*"]` | Allowed model names or `*` patterns. The default model must match. |
 | `api-key` | Required for built-ins | Runtime credential; keep outside BPMN |
 | `api` | `responses` | OpenAI API family; alternative `chatCompletions` |
 | `endpoint` | Vendor endpoint | Runtime API base URL override |

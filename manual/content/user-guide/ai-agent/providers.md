@@ -16,8 +16,8 @@ provider types. A custom implementation can use the provider SPI.
 ## Named providers
 
 Configure providers on the worker and refer to one with the BPMN input
-`provider.ref`. This keeps model selection, credentials and transport settings
-out of process definitions:
+`provider.ref`. This keeps credentials and transport settings in worker configuration. Each
+element may optionally select a model:
 
 ```yaml
 eximeebpms:
@@ -43,6 +43,28 @@ eximeebpms:
 
 The type and model must be supported by the configured account. The worker does
 not download model weights or select an alternative vendor automatically.
+
+To override the configured default, add `provider.model` alongside `provider.ref`.
+The worker keeps the configured endpoint, credentials and request options.
+
+```xml
+<camunda:inputParameter name="provider.ref">default</camunda:inputParameter>
+<camunda:inputParameter name="provider.model">gpt-5.1</camunda:inputParameter>
+```
+
+The operator can set `providers.default.models` to an allowlist such as
+`["gpt-5.1", "gpt-5*-mini"]`. Names are case-sensitive. `*` matches any
+sequence of characters, including `/`. The default `["*"]` permits every
+model. The configured default model must match the allowlist. Otherwise the
+worker warns at startup and elements using that provider raise an incident.
+An override outside the allowlist also raises an incident without retries.
+
+The configured provider name appears as `providerRef` in model-call audit
+records and metrics. Inline connections use a null audit reference and the
+metric tag value `inline`. That name is reserved for inline connections and
+cannot name a configured provider. JDBC schema V3 adds nullable `PROVIDER_REF_`
+columns to the instance and history tables. Apply the new migration before
+starting an upgraded worker when automatic schema updates are disabled.
 
 ## Inline provider settings and secrets
 
