@@ -123,6 +123,23 @@ Without a running job executor, inner flows never complete. In a test, execute t
 `managementService.executeJob(...)`.
 {{< /note >}}
 
+The job updates the execution of the ad-hoc subprocess, and so does correlating a message that starts an
+[event flow](#event-subprocesses). Other calls that change the subprocess's executions, e.g. a signal, an activation
+through the API or process instance modification, can update it too. If the job and such a call both update the same
+revision of that execution, one of them can fail with an
+[`OptimisticLockingException`]({{< ref "/user-guide/process-engine/transactions-in-processes.md#the-optimisticlockingexception" >}})
+(`ENGINE-03005`), and its transaction is rolled back. This can happen even when the client sends its call only after
+the call that ended the inner flow has returned, e.g. correlating a message right after completing the external task
+of a tool:
+
+* a failing job is retried by the job executor without losing a retry;
+* a failing API call reaches its caller. Over REST, the response is HTTP status 500 with
+  `"type": "OptimisticLockingException"` and, with the default
+  [exception code]({{< ref "/user-guide/process-engine/error-handling.md#exception-codes" >}}) configuration,
+  `"code": 1`. Side effects outside the rolled-back transaction, such as an external call made by a listener or
+  delegate, can still have happened. Retry the call if it still applies and is safe to repeat; e.g. once the job has
+  completed the subprocess, the message can no longer start an event flow.
+
 The subprocess then:
 
 * with no `completionCondition`, completes when no inner flow runs any more;
