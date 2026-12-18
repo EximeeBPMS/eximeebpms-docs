@@ -153,8 +153,11 @@ features produce no embedded pool in the bundle. Schema tool command settings
 use `EXIMEEBPMS_SCHEMA_*`, not the worker's property prefix.
 
 Agent audit reads and erasure are disabled by default. Set
-`management.endpoint.aiagentdata.access` explicitly and expose `aiagentdata`
-only behind authentication. Global Actuator access defaults do not enable it.
+`management.endpoint.aiagentdata.access` explicitly and expose `aiagentdata`;
+the bundle answers it only to users with the `data-erasure` role (HTTP Basic with
+an engine user or an OIDC bearer token, see the properties in
+[JDBC Storage and Administration]({{< ref "/user-guide/ai-agent/jdbc-storage.md" >}})).
+Global Actuator access defaults do not enable it.
 The endpoint erases worker records/marks for selected process instances, not
 engine history; see [JDBC Storage and Administration]({{< ref "/user-guide/ai-agent/jdbc-storage.md" >}}).
 

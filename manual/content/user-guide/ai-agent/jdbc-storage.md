@@ -263,10 +263,67 @@ Then `POST /actuator/aiagentdata` with a JSON body such as:
 {"processInstanceIds":"process-id-1,process-id-2"}
 ```
 
-Empty ids are HTTP 400. Repeating an erasure is harmless. The bundle provides no authentication:
-protect access at deployment level before exposing this endpoint. The explicit
+Empty ids are HTTP 400. Repeating an erasure is harmless. The explicit
 `management.endpoint.aiagentdata.access` property is required even when global
 Actuator defaults allow unrestricted access. Exposure alone does not enable it.
+
+### Who may call the endpoint
+
+The bundle answers `aiagentdata` only to a user with the `data-erasure` role. A request without
+valid credentials gets `401`, an authenticated user without the role gets `403`. Reading the
+catalog of providers (`aiagentcatalog`) is a separate role, `catalog`, and never allows erasing.
+Other Actuator paths (health, prometheus) keep their own policy.
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `eximeebpms.connectors.management.roles.data-erasure.groups` | `eximeebpms-admin` | Engine groups (or token claim values) that hold the role; an empty list gives it to no one |
+| `eximeebpms.connectors.management.roles.catalog.groups` | `eximeebpms-admin` | The same for the catalog role |
+| `eximeebpms.connectors.management.basic.enabled` | `true` | HTTP Basic with an engine user; `false` leaves only OIDC |
+| `eximeebpms.connectors.management.oidc.groups-claim` | `groups` | Token claim whose values are matched against the group lists |
+| `spring.security.oauth2.resourceserver.jwt.issuer-uri` | Unset | Switches OIDC bearer tokens on |
+| `spring.security.oauth2.resourceserver.jwt.audiences` | Unset | Required with the issuer: a token for another application is refused |
+| `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` | Unset | Optional key location; the issuer's discovery document is used otherwise |
+
+**HTTP Basic with an engine user.** The worker asks the engine to check the password
+(`POST /identity/verify`) and reads the user's groups (`GET /group?member=`), using its own engine
+account. That account needs `READ` on `USER` and on `GROUP` besides what the agent already needs.
+Without `READ` on `USER` every login is answered `503` and the worker logs the missing permission.
+Without `READ` on `GROUP` logins succeed but the engine returns no groups, so nobody gets a role
+and every request is `403`. Notes:
+
+- The engine's built-in administrators group is `eximeebpms-admin`. An engine with other
+  `adminGroups` or `adminUsers` needs those groups listed in the role properties too, since they
+  cannot be read over REST.
+- A successful check is cached for 60 seconds. A changed password, a removed group membership or a
+  locked user keeps working for up to that long.
+- After three failed logins for one user name (case-insensitive) within 15 minutes, the worker
+  refuses that user name for one hour without asking the engine. This makes it much harder for strangers to lock
+  engine administrators out, but it also lets a stranger block this user's login to the endpoint for
+  an hour. A successful login clears the count. The counter lives in each worker instance.
+- A user without an engine password (for example one known only through single sign-on) cannot use
+  Basic. Use OIDC for such users.
+- The password travels on to the engine: use an `https` engine URL outside a trusted network.
+
+**OIDC bearer tokens.** Set the issuer and at least one audience. Without `jwk-set-uri` the worker
+reads the issuer's discovery document, `<issuer>/.well-known/openid-configuration`, which must name
+the same issuer. A token must carry `exp` and `aud` and be signed with RS, PS or ES 256, 384 or 512.
+Roles come from the token claim named by `groups-claim`, which must be a JSON array of strings, and
+are matched against the same group lists. Keycloak's group membership mapper puts group paths such as
+`/modelers` in the claim and Entra ID puts group object ids, so list the values your provider
+sends. A request with a bearer token is never retried as Basic; an invalid, expired, unsigned-by-a-known-key
+or foreign-issuer or -audience token gets `401`. With an issuer but no audience, the worker logs a
+warning and refuses every token. The worker keeps the issuer's key set cached and refetches it at
+most every 30 seconds, so a token signed by a key that was just added can get `401` for up to that
+long. A token needs no engine password, so it never touches the engine's lockout.
+
+**Fail closed.** An engine or identity provider that cannot be reached gives `503`, never `401` and
+never access. With Basic switched off and no OIDC issuer, both endpoints stay closed to everyone
+and the worker logs a warning at startup; so it does for a role with no groups. Expose the
+Actuator port to an internal network only.
+
+**Upgrade note.** Bundles that already expose `aiagentdata` must now log in as described above,
+and the worker's engine account needs the two permissions. An application that embeds the Spring
+Boot starter instead of the bundle brings its own security: the starter adds none.
 
 ## Schema 2: kept completions and complete audit texts
 
