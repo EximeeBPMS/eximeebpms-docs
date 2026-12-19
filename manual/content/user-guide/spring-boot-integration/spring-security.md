@@ -43,7 +43,7 @@ In order to enable the Spring Security OAuth2 integration in EximeeBPMS Run, sta
 
 # Auto Configuration
 
-The EximeeBPMS integration has two default auto configurations. Depending on the OAuth2 client
+The web application login integration has two default auto configurations. Depending on the OAuth2 client
 registration in the application properties (`spring.security.oauth2.client.registration`) either the
 `EximeeBpmsSpringSecurityOAuth2AutoConfiguration` or the `EximeeBpmsBpmSpringSecurityDisableAutoConfiguration` will be activated.
 
@@ -57,7 +57,8 @@ Spring auto configuration class: {{< javadocref page="org/eximeebpms/bpm/spring/
 ## Spring Security Disabled Auto Configuration
 
 Configuration activates if there is **no** OAuth2 client registration configured. This class configures the Spring
-Security filter chain to a permit all mode.
+Security filter chain to a permit all mode. In Enterprise, a separate chain protects REST when
+you enable [REST access tokens](#rest-access-tokens).
 
 Spring auto configuration class: {{< javadocref page="org/eximeebpms/bpm/spring/boot/starter/security/oauth2/EximeeBpmsBpmSpringSecurityDisableAutoConfiguration.html" text="EximeeBpmsBpmSpringSecurityDisableAutoConfiguration" >}}
 
@@ -457,3 +458,25 @@ It does not automatically change the REST API path. If the REST API is exposed u
 [AutoConfig]: https://docs.spring.io/spring-boot/reference/features/developing-auto-configuration.html#features.developing-auto-configuration.locating-auto-configuration-candidates
 [SSOLogout]: https://docs.spring.io/spring-security/reference/reactive/oauth2/login/logout.html#oauth2login-advanced-oidc-logout
 
+
+# REST access tokens
+
+**Enterprise Edition only.** Include the REST starter and
+`org.eximeebpms.bpm.springboot:eximeebpms-bpm-spring-boot-starter-security`. Use the issuer,
+audiences and identity settings from [JWT access tokens]({{< ref "/reference/rest/overview/authentication.md#jwt-access-tokens" >}}).
+Replace the Run authentication settings with these embedded application switches.
+
+| `eximeebpms.bpm.oauth2.resource-server.enabled` | `basic-enabled` under the same prefix | Starter behavior |
+| --- | --- | --- |
+| `false` (default) | Either | The application supplies REST authentication. |
+| `true` | `false` (default) | Bearer JWT only |
+| `true` | `true` | Bearer JWT or HTTP Basic |
+
+Keep Jersey in servlet mode. Registering the engine authentication filter with `spring.jersey.type=filter`
+prevents startup, including Basic deployments. With bearer enabled, the starter registers the filter on
+the Jersey servlet by default. Set `eximeebpms.bpm.oauth2.resource-server.register-filter=false` only if
+your own bearer-capable engine filter covers the entire REST mapping, including named engines, for
+REQUEST dispatches after Spring Security. Missing coverage stops startup.
+
+The OAuth2 identity provider reads web application login identities only. Basic and bearer requests use
+the configured REST identity mapping. A resource server can run without an interactive login client.

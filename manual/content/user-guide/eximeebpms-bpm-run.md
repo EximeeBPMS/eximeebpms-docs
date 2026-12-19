@@ -231,7 +231,7 @@ The script then exits with code 1 without starting the server or opening a brows
 The configuration described here applies to Enterprise Edition 1.4.3-ee and later; reading the metrics without a login while `eximeebpms.bpm.run.auth.enabled` is `false` applies from 1.4.5-ee. Community Edition 1.4.0 authenticates none of the Actuator endpoints, see [Security Notice EXBPMS-19](/security/notices/#notice-exbpms-19).
 {{< /note >}}
 
-Run can expose engine metrics for Prometheus at `/actuator/prometheus`. Measurement is disabled in `default.yml` and enabled in `production.yml`; HTTP exposure is configured separately. Both files expose only the Actuator endpoints `health` and `prometheus`. `health` is open. `prometheus` requires a login while `eximeebpms.bpm.run.auth.enabled` is `true`; with `false`, anyone who can reach Run reads the metrics, including with `--webapps` only. Setting it to `true` also requires HTTP Basic authentication for the REST API. Web application login requirements are unchanged. Any other Actuator endpoint you add to `management.endpoints.web.exposure.include` requires an engine administrator, but do not add `*`. See [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#http-export-and-authentication" >}}) for configuration and for who may read the metrics.
+Run can expose engine metrics for Prometheus at `/actuator/prometheus`. Measurement is disabled in `default.yml` and enabled in `production.yml`; HTTP exposure is configured separately. Both files expose only the Actuator endpoints `health` and `prometheus`. `health` is open. `prometheus` requires a login while `eximeebpms.bpm.run.auth.enabled` is `true`; with `false`, anyone who can reach Run reads the metrics, including with `--webapps` only. Setting it to `true` also enables the configured REST authentication methods. Web application login requirements are unchanged. Any other Actuator endpoint you add to `management.endpoints.web.exposure.include` requires an engine administrator, but do not add `*`. See [Application Monitoring]({{< ref "/user-guide/process-engine/application-monitoring.md#http-export-and-authentication" >}}) for configuration and for who may read the metrics.
 
 ## Database
 
@@ -281,15 +281,24 @@ To add authentication to requests against the [REST API]({{< ref "/reference/res
   <tr>
       <td rowspan="15"><code>eximeebpms.bpm.run.auth</code></td>
       <td><code>.enabled</code></td>
-      <td>Switch to enable basic authentication for requests to the REST API.</td>
+      <td>Switch to enable authentication for requests to the REST API.</td>
       <td><code>false</code></td>
   </tr>
   <tr>
       <td><code>.authentication</code></td>
-      <td>Authentication method, currently only basic is supported.</td>
+      <td>Authentication method. Enterprise Edition also supports <code>oauth2</code> and <code>basic,oauth2</code>.</td>
       <td>basic</td>
   </tr>
 </table>
+
+### Enterprise Edition
+
+For [JWT access tokens]({{< ref "/reference/rest/overview/authentication.md#jwt-access-tokens" >}}),
+start with `--rest --oauth2` or `--mcp --oauth2`. Configure the authentication method, issuer and audiences.
+For MCP also configure the [public resource URL]({{< ref "/user-guide/mcp-server.md#authorization" >}}).
+Keep Jersey in servlet mode whenever REST authentication is enabled. In bearer modes Spring Security
+handles REST preflight requests using Run's CORS settings and exposes `WWW-Authenticate`.
+Use explicit origins when allowing credentials.
 
 ## Cross-Origin Resource Sharing
 
