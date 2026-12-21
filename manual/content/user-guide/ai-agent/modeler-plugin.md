@@ -141,11 +141,14 @@ the list does not offer opens as text. A list of more than ten entries also
 gets a search field.
 
 If a list cannot be read, the field says so and stays free text; if the worker
-cannot be reached at all, the fields are plain text again. If the worker does
-not allow inline provider settings, the empty inline provider fields are
-hidden. The *Included tools* and *Excluded tools* fields of the **MCP Client**
-template offer the client's tools; an expression such as `${...}` in them
-stays free text.
+cannot be reached at all, the fields are plain text again. Once the catalog is
+loaded, the empty inline provider fields are hidden when the worker does not
+allow inline provider settings or a provider reference is chosen; the models
+then come from the referenced provider. A filled inline field next to a
+reference is marked, because the worker rejects an element with both: clear
+one of them. The *Included tools* and *Excluded tools* fields of the **MCP
+Client** template offer the client's tools; an expression such as `${...}` in
+them stays free text.
 
 ## Check the model
 
