@@ -113,3 +113,43 @@ helm install my-release eximeebpms/eximeebpms \
 Using Kustomize, add an `images:` override for the same repository/tag and an `imagePullSecrets:` entry referencing the same secret in your overlay.
 
 The high-availability, OpenShift, and security-hardening guidance above applies identically to the Enterprise Edition image.
+
+
+## MCP in Enterprise Run
+
+Use the repository and tag of an Enterprise Run image with MCP, and keep the pull credentials configured above.
+Set these values alongside your existing configuration. These values bootstrap the `demo` administrator on a new
+database and reference the `run-admin` Secret, which must exist before installation, for example:
+
+~~~bash
+read -rsp 'Initial administrator password: ' RUN_ADMIN_PASSWORD; echo
+kubectl create secret generic run-admin --from-file=password=<(printf '%s' "$RUN_ADMIN_PASSWORD")
+unset RUN_ADMIN_PASSWORD
+~~~
+
+Keep these entries and the Secret also on an existing database: Run creates the `demo` administrator whenever no
+`demo` user exists, and without the entries it would use the default password `demo`. The pod does not start until
+the Secret exists.
+
+~~~yaml
+image:
+  repository: registry.example.com/eximeebpms/eximeebpms-bpm-platform
+  tag: "<Enterprise Run tag>"
+  args: ["./eximeebpms.sh", "--mcp", "--webapps"]
+extraEnvs:
+  - name: EXIMEEBPMS_BPM_RUN_AUTH_ENABLED
+    value: "true"
+  - name: EXIMEEBPMS_BPM_AUTHORIZATION_ENABLED
+    value: "true"
+  - name: EXIMEEBPMS_BPM_ADMINUSER_ID
+    value: demo
+  - name: EXIMEEBPMS_BPM_ADMINUSER_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: run-admin
+        key: password
+~~~
+
+Keep the wrapper first because `image.args` replaces the image command. The default probes need
+`--webapps` for `/eximeebpms/`. For remote clients route `/mcp` through your TLS ingress.
+See the [MCP server]({{< ref "/user-guide/mcp-server.md" >}}) guide for authentication, permissions and client setup.
