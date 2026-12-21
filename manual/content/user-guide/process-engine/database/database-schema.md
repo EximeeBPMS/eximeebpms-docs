@@ -26,6 +26,12 @@ event subscriptions. Their relationship is shown in the following UML model.
 {{< img src="../../img/database-schema.png" title="Database Schema" >}}
 
 
+## Business Key Lock Stripes (`ACT_GE_BUSINESS_KEY_LOCK`) — Enterprise Edition
+
+The next Enterprise release adds this table to every schema, including installations where the optional [Business Key Uniqueness plugin]({{< ref "/user-guide/process-engine/business-key-uniqueness.md" >}}) is disabled. `STRIPE_` is the primary key and contains the fixed integers 0–1023. Only that plugin uses these rows, locking one until its transaction ends. The table stores no business keys or process identifiers, and purge preserves its rows.
+
+For an existing schema, `databaseSchemaUpdate=true` creates this component if missing; `auto` and Liquibase apply the matching migrations. With `false` or `validate`, the engine refuses to start (`ENGINE-03056`) until both `1.4.5_to_1.4.6_3` and `_4` patch scripts are applied, even when the plugin is not registered; apply them before replacing the engine binaries. See the plugin page for raw-script replay and multi-node upgrade precautions. The BPMN diagram below includes this unreleased Enterprise table.
+
 ## Process Definitions (`ACT_RE_PROCDEF`)
 
 The `ACT_RE_PROCDEF` table contains all deployed process definitions. It
@@ -194,7 +200,7 @@ An existing schema gets the table from the patch script `$DATABASENAME_engine_1.
 The following Entity Relationship Diagrams visualize the database tables and their explicit foreign key constraints, grouped by Engine with focus on BPMN, Engine with focus on DMN, the Engine History and the Identity. Please note that the diagrams do not visualize implicit connections between the tables.
 
 {{< note title="" class="info" >}}
-These diagrams describe **Enterprise engine 1.4.3-ee**. Its ad-hoc turn-history
+These diagrams include the **next Enterprise release**, including the business-key lock table. Its ad-hoc turn-history
 and model-usage tables are Enterprise-only additions to the shared baseline.
 For Community Edition 1.4.0, use that version’s schema reference and diagrams.
 {{< /note >}}

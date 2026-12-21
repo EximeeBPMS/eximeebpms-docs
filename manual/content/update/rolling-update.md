@@ -141,6 +141,10 @@ same holds after a downgrade for the texts that were already stored.
 
 A batch created on a node with item authorization records its creator in `ACT_GE_BYTEARRAY`, referenced from the column `ACT_RU_BATCH.CREATOR_AUTH_ID_`, which is written only when the batch is created, and every job checks its items under that identity (see [Batch Item Authorization]({{< ref "/user-guide/process-engine/batch.md#batch-item-authorization" >}})). A new node checks every job of such a batch, also one that a node of the previous version seeded. A node of the previous version does not check items, and a batch it creates records no creator, so no node checks it. A node of the previous version that deletes a batch leaves its creator record in `ACT_GE_BYTEARRAY`. Finish the update before relying on the checks.
 
+## Business Key Lock Table {#business-key-lock-table}
+
+Apply the patch scripts ending in `1.4.5_to_1.4.6_3.sql` and `_4.sql` before the first node of the new version starts: with `databaseSchemaUpdate=false` or `validate`, it refuses to start without the table `ACT_GE_BUSINESS_KEY_LOCK`, even when the [business key uniqueness plugin]({{< ref "/user-guide/process-engine/business-key-uniqueness.md" >}}) is not registered. Nodes of the previous version ignore the table. Register the plugin only once every node runs the new version, because nodes without it do not check business keys.
+
 ## One Minor Releases Only
 
 It is only possible to update from one minor version to the next. For example, it is possible to update from `7.5.3` to `7.6.2` in a rolling fashion but it is not possible to update from `7.5.3` to `7.7.2` in one go.

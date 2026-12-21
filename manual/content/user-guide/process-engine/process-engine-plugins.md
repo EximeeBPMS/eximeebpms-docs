@@ -18,6 +18,8 @@ A plugin must provide an implementation of the
 {{< javadocref page="org/eximeebpms/bpm/engine/impl/cfg/ProcessEnginePlugin.html" text="ProcessEnginePlugin" >}} interface.
 
 
+The optional [Business Key Uniqueness plugin]({{< ref "/user-guide/process-engine/business-key-uniqueness.md" >}}) (Enterprise Edition, next release) checks keys across independent process instance hierarchies. It ships unregistered in Run, Tomcat and WildFly.
+
 # Configure Process Engine Plugins
 
 Process engine plugins can be configured
