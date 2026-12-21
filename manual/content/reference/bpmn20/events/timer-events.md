@@ -104,7 +104,13 @@ Examples:
 | `0 30 6 ? * 5L` | at 6:30 on the last Friday of every month |
 | `0 0 0 ? * MON#1` | at midnight on the first Monday of every month |
 
-An expression that never matches, such as `0 0 0 30 2 ?` (February 30th) or `0 0 0 ? * 5#6`, is accepted at deployment. Such a timer is due immediately, and a repeating one becomes due again immediately every time it fires, so check an expression before you deploy it.
+An expression with no next execution, such as `0 0 0 30 2 ?` (February 30th), `0 0 0 ? * 5#6` (a sixth Friday) or `0 0 0 ? * ?`, is accepted at deployment. Such a timer is due immediately, and a repeating one becomes due again immediately every time it fires, so check an expression before you deploy it.
+
+{{< note title="Enterprise Edition 1.4.6-ee and later" class="warning" >}}
+In Enterprise Edition 1.4.6-ee and later, the engine fails to schedule such a timer instead: calculating a due date fails when the cron cycle has no next execution after the date it starts from, in the engine's time zone. For a process-level timer start event this fails the deployment; for any other timer it fails the command that reaches the timer, for example the start of the process instance. When a repeating timer job calculates its next occurrence, including one whose cycle is evaluated again (`reevaluateTimeCycleWhenDue`), the job fails instead.
+
+Before upgrading, check the cron cycles of deployed timers, including those returned by expressions. A repeating timer job that already fires without pause fails from then on and, if failed jobs create incidents (the default), raises an incident once its retries are used up. Deleting the latest version of a process, or its deployment, schedules the timer start events of the version before it again, so it fails while that version has such a start timer. Delete that older version first, once it has no running process instances (deleting it with cascade also deletes its instances and their history), or, if its timer cycle is an expression, make the expression return a valid cycle; deploying a corrected model adds a new version and leaves the older one as it is.
+{{< /note >}}
 
 A cron expression is evaluated in the default time zone of the JVM that runs the engine (see [Handling of Timezones](#handling-of-timezones)). When a repeating cron timer job starts, the engine uses the current time to calculate its next due date. When clocks go back, a local time in the repeated hour can match once or at both UTC offsets, depending on when the next due date is computed; to avoid this, schedule outside that hour or run the JVM in UTC. Holidays are not taken into account.
 
