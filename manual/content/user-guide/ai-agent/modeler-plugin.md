@@ -87,15 +87,53 @@ secrets.
 2. Enter the catalog URL,
    `https://<worker>/actuator/aiagentcatalog`. Plain `http` is accepted only
    for `localhost`, `127.0.0.1` and `[::1]`.
-3. In *Authentication*, choose an engine username and password, or a bearer
-   token obtained from your identity provider. The plugin cannot run an OIDC
-   login itself. The user needs the worker's `catalog` role.
-4. Click **Connect**.
+3. In *Authentication*, choose one of the following. The user needs the
+   worker's `catalog` role.
 
-After a successful connection the plugin saves only the URL and the
-authentication mode. The password or token is kept until Camunda Modeler
-closes or you click **Disconnect**. Camunda Modeler sends the request without
-an `Origin` header, so the worker needs no CORS setting for it.
+   * *Engine username and password*.
+   * *Bearer token*: a token you obtained from your identity provider.
+   * *Single sign-on (browser)*: enter the identity provider's issuer URL, the
+     client ID and the scope.
+
+4. Click **Connect**, or **Sign in** for single sign-on. For single sign-on,
+   Camunda Modeler shows a code and opens the identity provider's sign-in page
+   in your browser. Sign in there and confirm the code. The dialog connects
+   when you finish; **Cancel** stops waiting.
+
+After a successful connection the plugin saves only the URL, the
+authentication mode and the single sign-on settings. The password or token is
+kept until Camunda Modeler closes or you click **Disconnect**. Single sign-on
+renews its token while the identity provider allows; after that, sign in
+again. Camunda Modeler sends its requests without an `Origin` header, so
+neither the worker nor the identity provider needs a CORS setting for it.
+
+Single sign-on uses the OAuth 2.0 device authorization grant. In the identity
+provider, register a public client with that grant enabled, and add mappers
+that put the worker's audience and the user's groups into the access token
+(see the worker's OIDC settings in
+[Who may call the endpoint]({{< ref "/user-guide/ai-agent/jdbc-storage.md#who-may-call-the-endpoint" >}})).
+The issuer URL must use `https`, except on `localhost`, `127.0.0.1` and
+`[::1]`, and the identity provider must publish its device authorization and
+token endpoints on the issuer's origin (same scheme, host and port).
+
+An administrator can preset the dialog for everyone: a `catalog.json` file
+next to the plugin's `index.js` gives the URL, the authentication mode and the
+single sign-on settings. What a user saves in the dialog overrides it.
+Credentials in the file are ignored.
+
+```json
+{
+  "url": "https://worker.example.com/actuator/aiagentcatalog",
+  "mode": "oidc",
+  "oidc": {
+    "issuer": "https://login.example.com/realms/bpms",
+    "clientId": "eximeebpms-modeler",
+    "scope": "openid"
+  }
+}
+```
+
+`mode` is `basic`, `bearer` or `oidc`.
 
 Each field shows the list or a text field, not both: choose *Enter manually…*
 in the list to type a value, and *Choose from the catalog* to go back. A value
