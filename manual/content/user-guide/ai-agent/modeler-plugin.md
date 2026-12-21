@@ -137,7 +137,10 @@ Credentials in the file are ignored.
 
 Each field shows the list or a text field, not both: choose *Enter manually…*
 in the list to type a value, and *Choose from the catalog* to go back. A value
-the list does not offer opens as text. A list of more than ten entries also
+the list does not offer opens as text. *None* at the top of the list clears a
+value the list shows. Clearing the provider reference turns the model into
+text and keeps its value; when the worker allows inline provider settings, the
+inline provider fields come back. A list of more than ten entries also
 gets a search field.
 
 If a list cannot be read, the field says so and stays free text; if the worker
