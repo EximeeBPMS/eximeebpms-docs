@@ -97,6 +97,11 @@ authentication mode. The password or token is kept until Camunda Modeler
 closes or you click **Disconnect**. Camunda Modeler sends the request without
 an `Origin` header, so the worker needs no CORS setting for it.
 
+Each field shows the list or a text field, not both: choose *Enter manually…*
+in the list to type a value, and *Choose from the catalog* to go back. A value
+the list does not offer opens as text. A list of more than ten entries also
+gets a search field.
+
 If a list cannot be read, the field says so and stays free text; if the worker
 cannot be reached at all, the fields are plain text again. If the worker does
 not allow inline provider settings, the empty inline provider fields are
