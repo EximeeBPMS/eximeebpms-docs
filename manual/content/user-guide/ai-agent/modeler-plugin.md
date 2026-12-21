@@ -74,6 +74,36 @@ and the completion condition. The
 [BPMN reference]({{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md" >}})
 describes each setting.
 
+## Choose values from the worker's catalog
+
+The fields of the AI templates are free text. Connected to a worker, the plugin
+also offers the worker's
+[catalog for modelers]({{< ref "/user-guide/ai-agent/providers.md#the-catalog-for-modelers" >}})
+as choices: the configured providers, the models of the chosen provider, the
+memory stores, the MCP clients, the tools of an MCP client and the names of the
+secrets.
+
+1. Click **AI catalog** in the status bar.
+2. Enter the catalog URL,
+   `https://<worker>/actuator/aiagentcatalog`. Plain `http` is accepted only
+   for `localhost`, `127.0.0.1` and `[::1]`.
+3. In *Authentication*, choose an engine username and password, or a bearer
+   token obtained from your identity provider. The plugin cannot run an OIDC
+   login itself. The user needs the worker's `catalog` role.
+4. Click **Connect**.
+
+After a successful connection the plugin saves only the URL and the
+authentication mode. The password or token is kept until Camunda Modeler
+closes or you click **Disconnect**. Camunda Modeler sends the request without
+an `Origin` header, so the worker needs no CORS setting for it.
+
+If a list cannot be read, the field says so and stays free text; if the worker
+cannot be reached at all, the fields are plain text again. If the worker does
+not allow inline provider settings, the empty inline provider fields are
+hidden. The *Included tools* and *Excluded tools* fields of the **MCP Client**
+template offer the client's tools; an expression such as `${...}` in them
+stays free text.
+
 ## Check the model
 
 The *Problems* view lists the deployment errors the engine would report, on the

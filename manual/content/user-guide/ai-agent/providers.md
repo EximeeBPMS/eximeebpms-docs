@@ -69,7 +69,7 @@ starting an upgraded worker when automatic schema updates are disabled.
 ## The catalog for modelers
 
 A modeler can offer these as choices instead of typed text: the configured providers, the models
-of a provider, the tools of an MCP client, the memory stores and the names of the secrets. The
+of a provider, the MCP clients and their tools, the memory stores and the names of the secrets. The
 worker reads them from its own configuration and from the providers; it never returns an
 endpoint, an API key, a header or a secret's value. The Actuator endpoint `aiagentcatalog` is off
 until `management.endpoint.aiagentcatalog.access=read-only` is set and `aiagentcatalog` is exposed;
@@ -257,6 +257,13 @@ require correction. Transient provider/network failures can be retried through
 the external task runtime. A retry can generate a second billable model request
 when the previous request's outcome is unknown. See
 [AI Agent]({{< ref "/user-guide/ai-agent/ai-agent.md" >}}) for instance-level limits.
+
+A rejected provider configuration of a built-in provider is reported without
+the SDK's or parser's exception text, which can contain a token or an endpoint
+carrying a secret. Startup warnings, incidents and catalog responses show the
+same diagnostic: a known validation error names its setting, and anything else,
+including an unsupported option name, gives a generic configuration error.
+Check the named provider's configuration locally.
 
 ## Custom providers
 
