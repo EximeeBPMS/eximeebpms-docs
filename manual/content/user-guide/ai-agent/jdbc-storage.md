@@ -285,10 +285,13 @@ Other Actuator paths (health, prometheus) keep their own policy.
 | `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` | Unset | Optional key location; the issuer's discovery document is used otherwise |
 
 Both management endpoints are web-only and unavailable through JMX.
-A login waits at most 100 ms for a check of the same account. If the engine
-fails, new checks for that account pause for two seconds. A full account
-table preserves active failure counters. Busy accounts and new names with
-no available slot receive HTTP 503.
+A login waits at most 3 seconds for a check of the same account. If the engine
+fails, new checks for that account pause for two seconds. The worker remembers
+up to 10 000 user names; when the table is full, the name closest to expiry is
+dropped with its failure count, but never a throttled one. Busy accounts, and
+new names while every remembered name is throttled or in use, receive HTTP 503.
+A flood of random user names can therefore reset another user's failure count, so limit the
+request rate in front of the management port.
 
 **HTTP Basic with an engine user.** The worker asks the engine to check the password
 (`POST /identity/verify`) and reads the user's groups (`GET /group?member=`), using the account the AI
