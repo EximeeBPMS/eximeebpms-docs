@@ -75,10 +75,24 @@ endpoint, an API key, a header or a secret's value. The Actuator endpoint `aiage
 until `management.endpoint.aiagentcatalog.access=read-only` is set and `aiagentcatalog` is exposed;
 the bundle answers it only to a user with the `catalog` role (see
 [JDBC Storage and Administration]({{< ref "/user-guide/ai-agent/jdbc-storage.md" >}}) for the
-roles, HTTP Basic and OIDC). A modeler that runs in a browser also needs
-`management.endpoints.web.cors.*` for its origin. An application that embeds the Spring Boot
+roles, HTTP Basic and OIDC). A modeler whose browser page calls the worker directly also needs
+`management.endpoints.web.cors.*` for its origin; one whose back end forwards the requests does
+not. An application that embeds the Spring Boot
 starter instead of the bundle brings its own security: the starter adds none, and the enabled
 endpoint would show the provider names, MCP clients and secret names to anyone who can reach it.
+
+The exposure setting is one list, so name every endpoint you use in it. With the agent data
+endpoint as well:
+
+```properties
+management.endpoint.aiagentcatalog.access=read-only
+management.endpoint.aiagentdata.access=unrestricted
+management.endpoints.web.exposure.include=health,info,prometheus,aiagentdata,aiagentcatalog
+```
+
+The catalog describes the worker that answers. Give all workers that serve the same topic the same
+providers, allowlists, MCP clients, memory stores and secrets; otherwise a choice offered by one
+worker can fail on another.
 
 | Request | Answer |
 | --- | --- |
@@ -93,16 +107,19 @@ for 30 seconds. A provider that cannot be asked answers `unavailable` with the r
 exact entries of its allowlist are still offered. A custom provider type lists models by
 overriding both `ChatModelProvider#listsModels` (returning `true`) and `listModels`, which says why it
 cannot with a `ModelListingException`; otherwise its answer is `unsupported`, and any other exception
-is shown as a fixed text. Built-in providers have a six-second listing budget, and a request waits at most 3
-seconds for another request's listing of the same provider.
+is shown as a fixed text. The text of a `ModelListingException` is shown to the analyst, so keep
+addresses and credentials out of it. Built-in providers have a six-second listing budget, and a request waits at most 3
+seconds for another request's listing of the same provider. The worker sets no time limit on a custom
+provider: its `listModels` must bound its own calls.
 MCP discovery reports an unavailable list if it exceeds 1000 tools or 131072
 UTF-16 code units of names and descriptions across all pages.
 
-The names of the secrets are those the worker's secret providers can list that are valid
-placeholder names and resolve. The environment provider lists
-`eximeebpms.connectors.secrets.NAME` and `EXIMEEBPMS_CONNECTORS_SECRETS_NAME`. A custom
-`SecretProvider` lists its names by implementing `names()`; the answer then says `complete: false`
-and a modeler lets the analyst type a name. Set `eximeebpms.connectors.management.catalog.secrets.enabled=false`
+The names of the secrets are those the worker's secret providers list. The environment provider lists
+`eximeebpms.connectors.secrets.NAME` and `EXIMEEBPMS_CONNECTORS_SECRETS_NAME`, only valid
+placeholder names that resolve. A custom `SecretProvider` lists its names by implementing `names()`;
+the worker does not check them, so return only valid names that resolve. The answer says
+`complete: false` when a provider does not implement `names()` or there is no secret provider, and a
+modeler always lets the analyst type a name. Set `eximeebpms.connectors.management.catalog.secrets.enabled=false`
 to not list the names at all.
 
 To let elements name only a configured provider and a model, set

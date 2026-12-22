@@ -143,6 +143,17 @@ text and keeps its value; when the worker allows inline provider settings, the
 inline provider fields come back. A list of more than ten entries also
 gets a search field.
 
+Choosing a provider from the list also empties the other filled provider
+fields, the model included, because they belonged to the previous provider.
+Choose the model again: without one, the agent uses the new provider's
+default model. One undo restores all the values.
+
+Names that contain `${` or `#{` are not listed, because the engine would
+evaluate them as expressions. A field with a list whose value is a script, a
+list or a map in the BPMN file is shown as such and not edited; *Remove it*
+deletes it, except in *Included tools*. A list of tool names is read into the
+checklist.
+
 If a list cannot be read, the field says so and stays free text; if the worker
 cannot be reached at all, the fields are plain text again. Once the catalog is
 loaded, the empty inline provider fields are hidden when the worker does not
@@ -151,7 +162,9 @@ then come from the referenced provider. A filled inline field next to a
 reference is marked, because the worker rejects an element with both: clear
 one of them. The *Included tools* and *Excluded tools* fields of the **MCP
 Client** template offer the client's tools; an expression such as `${...}` in
-them stays free text.
+them stays free text. In *Included tools*, *All tools of the server* is a
+choice of its own: the last selected tool cannot be cleared, because an empty
+list exposes every tool.
 
 ## Check the model
 

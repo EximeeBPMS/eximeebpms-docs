@@ -291,8 +291,10 @@ table preserves active failure counters. Busy accounts and new names with
 no available slot receive HTTP 503.
 
 **HTTP Basic with an engine user.** The worker asks the engine to check the password
-(`POST /identity/verify`) and reads the user's groups (`GET /group?member=`), using its own engine
-account. That account needs `READ` on `USER` and on `GROUP` besides what the agent already needs.
+(`POST /identity/verify`) and reads the user's groups (`GET /group?member=`), using the account the AI
+agent uses for the engine's REST API: `eximeebpms.connectors.aiagent.engine-rest.username` when set,
+otherwise the worker's own engine account. If `engine-rest.base-url` points to another origin (scheme, host or port), set the username
+too: the worker does not send its own account there. The account needs `READ` on `USER` and on `GROUP` besides what the agent already needs.
 Without `READ` on `USER` every login is answered `503` and the worker logs the missing permission.
 Without `READ` on `GROUP` logins succeed but the engine returns no groups, so nobody gets a role
 and every request is `403`. Notes:
@@ -331,8 +333,11 @@ never access. With Basic switched off and no OIDC issuer, both endpoints stay cl
 and the worker logs a warning at startup; so it does for a role with no groups. Expose the
 Actuator port to an internal network only.
 
-**Upgrade note.** Bundles that already expose `aiagentdata` must now log in as described above,
-and the worker's engine account needs the two permissions. An application that embeds the Spring
+**Upgrade note.** Bundles that already expose `aiagentdata` must now log in as described above.
+With HTTP Basic, the engine account named above also needs `READ` on `USER` and `GROUP`; OIDC does
+not use it. Before you switch erasure traffic to the upgraded bundle, check the login and the role,
+for example with a `POST` of `{"processInstanceIds":""}`: `400` means that both are right and nothing
+is erased, `401` a wrong login, `403` a missing role. An application that embeds the Spring
 Boot starter instead of the bundle brings its own security: the starter adds none.
 
 ## Schema 2: kept completions and complete audit texts
