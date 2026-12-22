@@ -287,11 +287,12 @@ Other Actuator paths (health, prometheus) keep their own policy.
 Both management endpoints are web-only and unavailable through JMX.
 A login waits at most 3 seconds for a check of the same account. If the engine
 fails, new checks for that account pause for two seconds. The worker remembers
-up to 10 000 user names; when the table is full, the name closest to expiry is
-dropped with its failure count, but never a throttled one. Busy accounts, and
-new names while every remembered name is throttled or in use, receive HTTP 503.
-A flood of random user names can therefore reset another user's failure count, so limit the
-request rate in front of the management port.
+up to 10 000 user names. When the table is full, names the engine does not know are
+dropped first, and the failure count of an engine user is never dropped, so a flood of
+random user names cannot reset it. To tell them apart, the worker asks the engine after a failed
+login whether the user exists (`GET /user/count?id=`). If the engine cannot answer, the
+worker logs a warning, and until it can, a flood may reset the count of a user who is not
+yet refused. Busy accounts, and new names while nothing can be dropped, receive HTTP 503.
 
 **HTTP Basic with an engine user.** The worker asks the engine to check the password
 (`POST /identity/verify`) and reads the user's groups (`GET /group?member=`), using the account the AI
@@ -307,10 +308,12 @@ and every request is `403`. Notes:
   cannot be read over REST.
 - A successful check is cached for 60 seconds. A changed password, a removed group membership or a
   locked user keeps working for up to that long.
-- After three failed logins for one user name (case-insensitive) within 15 minutes, the worker
+- After three failed logins for one user name (case-insensitive) within an hour, the worker
   refuses that user name for one hour without asking the engine. This makes it much harder for strangers to lock
-  engine administrators out, but it also lets a stranger block this user's login to the endpoint for
-  an hour. A successful login clears the count. The counter lives in each worker instance.
+  engine administrators out, but not impossible: about three failures an hour still reach the engine, and
+  its default limit is 10. Keep the management port on an internal network or behind a reverse proxy that
+  limits the request rate. It also lets a stranger block this user's login to the endpoint for
+  an hour. A successful login checked by the engine clears the count, one answered from the cache does not. The counter lives in each worker instance.
 - A user without an engine password (for example one known only through single sign-on) cannot use
   Basic. Use OIDC for such users.
 - The password travels on to the engine: use an `https` engine URL outside a trusted network.
