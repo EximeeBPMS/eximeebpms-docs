@@ -284,6 +284,12 @@ Other Actuator paths (health, prometheus) keep their own policy.
 | `spring.security.oauth2.resourceserver.jwt.audiences` | Unset | Required with the issuer: a token for another application is refused |
 | `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` | Unset | Optional key location; the issuer's discovery document is used otherwise |
 
+Both management endpoints are web-only and unavailable through JMX.
+A login waits at most 100 ms for a check of the same account. If the engine
+fails, new checks for that account pause for two seconds. A full account
+table preserves active failure counters. Busy accounts and new names with
+no available slot receive HTTP 503.
+
 **HTTP Basic with an engine user.** The worker asks the engine to check the password
 (`POST /identity/verify`) and reads the user's groups (`GET /group?member=`), using its own engine
 account. That account needs `READ` on `USER` and on `GROUP` besides what the agent already needs.
@@ -304,7 +310,11 @@ and every request is `403`. Notes:
   Basic. Use OIDC for such users.
 - The password travels on to the engine: use an `https` engine URL outside a trusted network.
 
-**OIDC bearer tokens.** Set the issuer and at least one audience. Without `jwk-set-uri` the worker
+**OIDC bearer tokens.** Concurrent requests during discovery receive HTTP 503.
+After failed discovery the worker waits two seconds before retrying on demand.
+The token type may be absent, `JWT`, `at+jwt` or `application/at+jwt`.
+
+Set the issuer and at least one audience. Without `jwk-set-uri` the worker
 reads the issuer's discovery document, `<issuer>/.well-known/openid-configuration`, which must name
 the same issuer. A token must carry `exp` and `aud` and be signed with RS, PS or ES 256, 384 or 512.
 Roles come from the token claim named by `groups-claim`, which must be a JSON array of strings, and
@@ -396,3 +406,8 @@ erasure worker is not yet available, pause erasure requests during the upgrade.
 null reference. New named-provider calls record the configured provider name.
 Inline calls have a null reference. The migration is additive. Earlier workers
 can use the schema but leave these columns empty on their history rows.
+
+Drain and stop older audit writers before starting workers that write provider
+references. During a mixed deployment, an older worker may overwrite the model
+and provider type in `INSTANCE` while leaving a previous reference in place.
+Use `HISTORY_ITEM` for individual calls and treat absent references as unknown.

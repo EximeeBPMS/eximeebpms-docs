@@ -93,8 +93,10 @@ for 30 seconds. A provider that cannot be asked answers `unavailable` with the r
 exact entries of its allowlist are still offered. A custom provider type lists models by
 overriding both `ChatModelProvider#listsModels` (returning `true`) and `listModels`, which says why it
 cannot with a `ModelListingException`; otherwise its answer is `unsupported`, and any other exception
-is shown as a fixed text. One listing takes at most 30 seconds in all, and a request waits at most 3
+is shown as a fixed text. Built-in providers have a six-second listing budget, and a request waits at most 3
 seconds for another request's listing of the same provider.
+MCP discovery reports an unavailable list if it exceeds 1000 tools or 131072
+UTF-16 code units of names and descriptions across all pages.
 
 The names of the secrets are those the worker's secret providers can list that are valid
 placeholder names and resolve. The environment provider lists
