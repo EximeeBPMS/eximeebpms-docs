@@ -175,6 +175,53 @@ This is exactly the same as using a potentialOwner construct as defined above. N
 
 `candidateUsers` and `candidateGroups` can both be defined for the same User Task.
 
+### Identity Links of Your Own Type {#identity-links}
+
+{{< note title="Enterprise Edition only" class="warning" >}}
+The `identityLink` element is read by EximeeBPMS Enterprise Edition only. Other engines, earlier Enterprise
+versions included, deploy the model and create no links from it.
+{{< /note >}}
+
+The `identityLink` extension element links users and groups to a User Task in a role other than assignee,
+owner or candidate. In the following example, analysts are the candidates for a loan application review, and the
+client's advisor is linked to the task as `advisor`:
+
+```xml
+<userTask id="review" name="Review application" camunda:candidateGroups="analysts">
+  <extensionElements>
+    <eximeebpms:identityLink type="advisor" users="${clientAdvisor}" />
+  </extensionElements>
+</userTask>
+```
+
+Declare the namespace `xmlns:eximeebpms="http://eximeebpms.org/schema/1.0/bpmn"` in the model.
+
+* `type` is required: a constant, or an expression that resolves to a non-blank String. The types `assignee`,
+  `owner` and `candidate` are reserved, whatever their case. A reserved constant fails the deployment; an
+  expression that resolves to a reserved type, or to no text, fails the creation of the task.
+* `users` and `groups` take the same values as `candidateUsers` and `candidateGroups`: ids separated by commas, or
+  expressions that return a String or a Collection\<String\>. At least one of the two attributes is required.
+* A User Task can have several `identityLink` elements; their links add up.
+
+The engine creates the links with the task, before the `create` task listeners run. They are the same links that
+`TaskService#addUserIdentityLink` and `TaskService#addGroupIdentityLink` create, so the API reads and removes them
+in the same way:
+
+```java
+List<IdentityLink> links = taskService.getIdentityLinksForTask(task.getId());
+List<Task> tasks = taskService.createTaskQuery().taskInvolvedUser("kermit").list();
+```
+
+The linked users and groups are not candidates: `taskCandidateUser` and `taskCandidateGroup` do not find the task
+through these links. `taskInvolvedUser` finds it for a linked user, not for the members of a linked group.
+
+{{< note title="A link grants permissions on the task" class="warning" >}}
+With authorization enabled, a linked user or group obtains the same
+[default task permissions]({{< ref "/user-guide/process-engine/authorization-service.md#default-task-permissions" >}})
+as a candidate, whatever the type: a type such as `observer` does not make the access read-only.
+Removing the link does not remove the permissions.
+{{< /note >}}
+
 
 ## Assignment based on Data and Service Logic
 
@@ -429,7 +476,8 @@ formService.submitTaskForm(taskId, properties);
       <a href="{{< ref "/reference/bpmn20/custom-extensions/extension-elements.md#formproperty" >}}">camunda:formProperty</a>,
       <a href="{{< ref "/reference/bpmn20/custom-extensions/extension-elements.md#tasklistener" >}}">camunda:taskListener</a>,
       <a href="{{< ref "/reference/bpmn20/custom-extensions/extension-elements.md#failedjobretrytimecycle" >}}">camunda:failedJobRetryTimeCycle</a>,
-      <a href="{{< ref "/reference/bpmn20/custom-extensions/extension-elements.md#inputoutput" >}}">camunda:inputOutput</a>
+      <a href="{{< ref "/reference/bpmn20/custom-extensions/extension-elements.md#inputoutput" >}}">camunda:inputOutput</a>,
+      <a href="{{< ref "/reference/bpmn20/custom-extensions/extension-elements.md#identitylink" >}}">eximeebpms:identityLink</a>
     </td>
   </tr>
   <tr>

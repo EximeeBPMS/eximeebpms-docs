@@ -70,6 +70,18 @@ ModelElementInstance element = extensionElements.addExtensionElement("http://exa
 EximeeBpmsExecutionListener listener = extensionElements.addExtensionElement(EximeeBpmsExecutionListener.class);
 ```
 
+The [identity links]({{< ref "/reference/bpmn20/tasks/user-task.md#identity-links" >}}) of a user task (Enterprise
+Edition) have shortcuts of their own on the `UserTask` and in its fluent builder:
+
+```java
+userTask.addEximeeBpmsUserIdentityLink("${clientAdvisor}", "advisor");
+userTask.addEximeeBpmsGroupIdentityLink("audit", "observer");
+Collection<EximeeBpmsIdentityLink> links = userTask.getEximeeBpmsIdentityLinks();
+
+userTask.builder()
+  .eximeeBpmsUserIdentityLink("${clientAdvisor}", "advisor");
+```
+
 Another helper method exists for the fluent builder API which allows you to add prior defined extension elements.
 
 ```java

@@ -758,6 +758,11 @@ obtain the default permissions as either **Task Work** or **Update**, based on t
 
 If the "defaultUserPermissionNameForTask" configuration option is not set, then by default **Update** permission is granted.
 
+The same applies to a user or group with an identity link of any other type, added with the TaskService or
+[declared on the user task]({{< ref "/reference/bpmn20/tasks/user-task.md#identity-links" >}}). The type does not limit the permissions.
+
+In each case the engine grants **Read** together with the default permission.
+
 ## Additional Process Definition Permissions
 
 In Addition to **Update**, **Read** and **Delete**, the following permissions are available on the Process Definition Resource:

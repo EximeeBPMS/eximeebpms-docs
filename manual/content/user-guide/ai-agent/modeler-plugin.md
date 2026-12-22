@@ -9,8 +9,8 @@ menu:
 ---
 
 {{< note title="Enterprise Edition only" class="warning" >}}
-The plugin models features of the Enterprise engine: the ad-hoc subprocess and
-the AI agent's worker-driven mode. It works in Camunda Modeler's **Camunda 7**
+The plugin models features of the Enterprise engine: the ad-hoc subprocess,
+the AI agent's worker-driven mode and the identity links of a user task. It works in Camunda Modeler's **Camunda 7**
 mode; Camunda 8 diagrams are left alone. Tested with Camunda Modeler 5.53.0.
 {{< /note >}}
 
@@ -30,8 +30,12 @@ Without the plugin, Camunda Modeler has no fields for the ad-hoc subprocess's
   worker topic, an output collection named as an engine variable, `fromAi`
   declarations that contradict each other and more — and warns of a tool
   without documentation, which the model needs to choose it;
+* the properties panel of a user task edits its
+  [identity links]({{< ref "/reference/bpmn20/tasks/user-task.md#identity-links" >}}) in the
+  group *Identity links*, in plugin versions after 1.0.0;
 * a file that contains `camunda:adHoc` or `activiti:adHoc` is converted to
-  `eximeebpms:adHoc` when it is opened, so that nothing is lost on save.
+  `eximeebpms:adHoc` when it is opened, so that nothing is lost on save;
+  plugin versions after 1.0.0 convert the `identityLink` of a user task likewise.
 
 ## Install the plugin
 
@@ -97,10 +101,18 @@ keeps.
 The diagrams the plugin saves open in Camunda Modeler without the plugin, which
 keeps the `eximeebpms:` elements unchanged but cannot edit them.
 
+{{< note title="Plugin 1.0.0 drops identity links" class="warning" >}}
+Plugin version 1.0.0 does not know `eximeebpms:identityLink` and drops it from a user task when
+it saves the diagram. Update the plugin before you open such a diagram. Camunda Modeler without the
+plugin keeps the element.
+{{< /note >}}
+
 ## Embed the same support in a web modeler
 
 The plugin is built from `bpmn-js` packages that a web application embedding
 `bpmn-js` registers the same way: `@eximeebpms/bpmn-moddle`,
-`@eximeebpms/bpmn-js-adhoc`, `@eximeebpms/bpmnlint-plugin-eximeebpms` and the
+`@eximeebpms/bpmn-js-adhoc`, `@eximeebpms/bpmn-js-identity-links`,
+`@eximeebpms/bpmnlint-plugin-eximeebpms` and the
 element templates as `@eximeebpms/element-templates`, from the EximeeBPMS npm
 repository. Ask your EximeeBPMS contact for access and for the integration guide.
+A web modeler with `@eximeebpms/bpmn-moddle` 1.0.0 drops identity links on save, as the plugin of that version does.
