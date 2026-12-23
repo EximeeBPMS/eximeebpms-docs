@@ -74,6 +74,98 @@ and the completion condition. The
 [BPMN reference]({{< ref "/reference/bpmn20/subprocesses/ad-hoc-subprocess.md" >}})
 describes each setting.
 
+## Choose values from the worker's catalog
+
+The fields of the AI templates are free text. Connected to a worker, the plugin
+also offers the worker's
+[catalog for modelers]({{< ref "/user-guide/ai-agent/providers.md#the-catalog-for-modelers" >}})
+as choices: the configured providers, the models of the chosen provider, the
+memory stores, the MCP clients, the tools of an MCP client and the names of the
+secrets.
+
+1. Click **AI catalog** in the status bar.
+2. Enter the catalog URL,
+   `https://<worker>/actuator/aiagentcatalog`. Plain `http` is accepted only
+   for `localhost`, `127.0.0.1` and `[::1]`.
+3. In *Authentication*, choose one of the following. The user needs the
+   worker's `catalog` role.
+
+   * *Engine username and password*.
+   * *Bearer token*: a token you obtained from your identity provider.
+   * *Single sign-on (browser)*: enter the identity provider's issuer URL, the
+     client ID and the scope.
+
+4. Click **Connect**, or **Sign in** for single sign-on. For single sign-on,
+   Camunda Modeler shows a code and opens the identity provider's sign-in page
+   in your browser. Sign in there and confirm the code. The dialog connects
+   when you finish; **Cancel** stops waiting.
+
+After a successful connection the plugin saves only the URL, the
+authentication mode and the single sign-on settings. The password or token is
+kept until Camunda Modeler closes or you click **Disconnect**. Single sign-on
+renews its token while the identity provider allows; after that, sign in
+again. Camunda Modeler sends its requests without an `Origin` header, so
+neither the worker nor the identity provider needs a CORS setting for it.
+
+Single sign-on uses the OAuth 2.0 device authorization grant. In the identity
+provider, register a public client with that grant enabled, and add mappers
+that put the worker's audience and the user's groups into the access token
+(see the worker's OIDC settings in
+[Who may call the endpoint]({{< ref "/user-guide/ai-agent/jdbc-storage.md#who-may-call-the-endpoint" >}})).
+The issuer URL must use `https`, except on `localhost`, `127.0.0.1` and
+`[::1]`, and the identity provider must publish its device authorization and
+token endpoints on the issuer's origin (same scheme, host and port).
+
+An administrator can preset the dialog for everyone: a `catalog.json` file
+next to the plugin's `index.js` gives the URL, the authentication mode and the
+single sign-on settings. What a user saves in the dialog overrides it.
+Credentials in the file are ignored.
+
+```json
+{
+  "url": "https://worker.example.com/actuator/aiagentcatalog",
+  "mode": "oidc",
+  "oidc": {
+    "issuer": "https://login.example.com/realms/bpms",
+    "clientId": "eximeebpms-modeler",
+    "scope": "openid"
+  }
+}
+```
+
+`mode` is `basic`, `bearer` or `oidc`.
+
+Each field shows the list or a text field, not both: choose *Enter manually…*
+in the list to type a value, and *Choose from the catalog* to go back. A value
+the list does not offer opens as text. *None* at the top of the list clears a
+value the list shows. Clearing the provider reference turns the model into
+text and keeps its value; when the worker allows inline provider settings, the
+inline provider fields come back. A list of more than ten entries also
+gets a search field.
+
+Choosing a provider from the list also empties the other filled provider
+fields, the model included, because they belonged to the previous provider.
+Choose the model again: without one, the agent uses the new provider's
+default model. One undo restores all the values.
+
+Names that contain `${` or `#{` are not listed, because the engine would
+evaluate them as expressions. A field with a list whose value is a script, a
+list or a map in the BPMN file is shown as such and not edited; *Remove it*
+deletes it, except in *Included tools*. A list of tool names is read into the
+checklist.
+
+If a list cannot be read, the field says so and stays free text; if the worker
+cannot be reached at all, the fields are plain text again. Once the catalog is
+loaded, the empty inline provider fields are hidden when the worker does not
+allow inline provider settings or a provider reference is chosen; the models
+then come from the referenced provider. A filled inline field next to a
+reference is marked, because the worker rejects an element with both: clear
+one of them. The *Included tools* and *Excluded tools* fields of the **MCP
+Client** template offer the client's tools; an expression such as `${...}` in
+them stays free text. In *Included tools*, *All tools of the server* is a
+choice of its own: the last selected tool cannot be cleared, because an empty
+list exposes every tool.
+
 ## Check the model
 
 The *Problems* view lists the deployment errors the engine would report, on the

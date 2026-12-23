@@ -156,7 +156,7 @@ for MySQL with the shipped MariaDB driver.
 4. Only after all SQL succeeded, register that exact range, for example:
 
    ```sh
-   java -jar eximeebpms-agent-schema-tool-<version>.jar register-applied --from 0 --to 1 --confirm --config /secure/agent-db.properties
+   java -jar eximeebpms-agent-schema-tool-<version>.jar register-applied --from 0 --to 3 --confirm --config /secure/agent-db.properties
    ```
 
    `--from` must match the current successful version; `--to` must be known to
@@ -263,10 +263,88 @@ Then `POST /actuator/aiagentdata` with a JSON body such as:
 {"processInstanceIds":"process-id-1,process-id-2"}
 ```
 
-Empty ids are HTTP 400. Repeating an erasure is harmless. The bundle provides no authentication:
-protect access at deployment level before exposing this endpoint. The explicit
+Empty ids are HTTP 400. Repeating an erasure is harmless. The explicit
 `management.endpoint.aiagentdata.access` property is required even when global
 Actuator defaults allow unrestricted access. Exposure alone does not enable it.
+
+### Who may call the endpoint
+
+The bundle answers `aiagentdata` only to a user with the `data-erasure` role. A request without
+valid credentials gets `401`, an authenticated user without the role gets `403`. Reading the
+catalog of providers (`aiagentcatalog`) is a separate role, `catalog`, and never allows erasing.
+Other Actuator paths (health, prometheus) keep their own policy.
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `eximeebpms.connectors.management.roles.data-erasure.groups` | `eximeebpms-admin` | Engine groups (or token claim values) that hold the role; an empty list gives it to no one |
+| `eximeebpms.connectors.management.roles.catalog.groups` | `eximeebpms-admin` | The same for the catalog role |
+| `eximeebpms.connectors.management.basic.enabled` | `true` | HTTP Basic with an engine user; `false` leaves only OIDC |
+| `eximeebpms.connectors.management.oidc.groups-claim` | `groups` | Token claim whose values are matched against the group lists |
+| `spring.security.oauth2.resourceserver.jwt.issuer-uri` | Unset | Switches OIDC bearer tokens on |
+| `spring.security.oauth2.resourceserver.jwt.audiences` | Unset | Required with the issuer: a token for another application is refused |
+| `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` | Unset | Optional key location; the issuer's discovery document is used otherwise |
+
+Both management endpoints are web-only and unavailable through JMX.
+A login waits at most 3 seconds for a check of the same account. If the engine
+fails, new checks for that account pause for two seconds. The worker remembers
+up to 10 000 user names. When the table is full, names the engine does not know are
+dropped first, and the failure count of an engine user is never dropped, so a flood of
+random user names cannot reset it. To tell them apart, the worker asks the engine after a failed
+login whether the user exists (`GET /user/count?id=`). If the engine cannot answer, the
+worker logs a warning, and until it can, a flood may reset the count of a user who is not
+yet refused. Busy accounts, and new names while nothing can be dropped, receive HTTP 503.
+
+**HTTP Basic with an engine user.** The worker asks the engine to check the password
+(`POST /identity/verify`) and reads the user's groups (`GET /group?member=`), using the account the AI
+agent uses for the engine's REST API: `eximeebpms.connectors.aiagent.engine-rest.username` when set,
+otherwise the worker's own engine account. If `engine-rest.base-url` points to another origin (scheme, host or port), set the username
+too: the worker does not send its own account there. The account needs `READ` on `USER` and on `GROUP` besides what the agent already needs.
+Without `READ` on `USER` every login is answered `503` and the worker logs the missing permission.
+Without `READ` on `GROUP` logins succeed but the engine returns no groups, so nobody gets a role
+and every request is `403`. Notes:
+
+- The engine's built-in administrators group is `eximeebpms-admin`. An engine with other
+  `adminGroups` or `adminUsers` needs those groups listed in the role properties too, since they
+  cannot be read over REST.
+- A successful check is cached for 60 seconds. A changed password, a removed group membership or a
+  locked user keeps working for up to that long.
+- After three failed logins for one user name (case-insensitive) within an hour, the worker
+  refuses that user name for one hour without asking the engine. This makes it much harder for strangers to lock
+  engine administrators out, but not impossible: about three failures an hour still reach the engine, and
+  its default limit is 10. Keep the management port on an internal network or behind a reverse proxy that
+  limits the request rate. It also lets a stranger block this user's login to the endpoint for
+  an hour. A successful login checked by the engine clears the count, one answered from the cache does not. The counter lives in each worker instance.
+- A user without an engine password (for example one known only through single sign-on) cannot use
+  Basic. Use OIDC for such users.
+- The password travels on to the engine: use an `https` engine URL outside a trusted network.
+
+**OIDC bearer tokens.** Concurrent requests during discovery receive HTTP 503.
+After failed discovery the worker waits two seconds before retrying on demand.
+The token type may be absent, `JWT`, `at+jwt` or `application/at+jwt`.
+
+Set the issuer and at least one audience. Without `jwk-set-uri` the worker
+reads the issuer's discovery document, `<issuer>/.well-known/openid-configuration`, which must name
+the same issuer. A token must carry `exp` and `aud` and be signed with RS, PS or ES 256, 384 or 512.
+Roles come from the token claim named by `groups-claim`, which must be a JSON array of strings, and
+are matched against the same group lists. Keycloak's group membership mapper puts group paths such as
+`/modelers` in the claim and Entra ID puts group object ids, so list the values your provider
+sends. A request with a bearer token is never retried as Basic; an invalid, expired, unsigned-by-a-known-key
+or foreign-issuer or -audience token gets `401`. With an issuer but no audience, the worker logs a
+warning and refuses every token. The worker keeps the issuer's key set cached and refetches it at
+most every 30 seconds, so a token signed by a key that was just added can get `401` for up to that
+long. A token needs no engine password, so it never touches the engine's lockout.
+
+**Fail closed.** An engine or identity provider that cannot be reached gives `503`, never `401` and
+never access. With Basic switched off and no OIDC issuer, both endpoints stay closed to everyone
+and the worker logs a warning at startup; so it does for a role with no groups. Expose the
+Actuator port to an internal network only.
+
+**Upgrade note.** Bundles that already expose `aiagentdata` must now log in as described above.
+With HTTP Basic, the engine account named above also needs `READ` on `USER` and `GROUP`; OIDC does
+not use it. Before you switch erasure traffic to the upgraded bundle, check the login and the role,
+for example with a `POST` of `{"processInstanceIds":""}`: `400` means that both are right and nothing
+is erased, `401` a wrong login, `403` a missing role. An application that embeds the Spring
+Boot starter instead of the bundle brings its own security: the starter adds none.
 
 ## Schema 2: kept completions and complete audit texts
 
@@ -279,9 +357,11 @@ result reuse or full-content capture. Engine database ERDs are unchanged: these
 are separate worker tables.
 
 For a manual upgrade from schema 1, use the matching 1.3.0 SQL archive and the
-manual procedure above: stop workers, apply only the V2 script for the database
-and prefix, then `register-applied --from 1 --to 2 --confirm` and `validate`.
-Do not rerun V1 on an existing schema.
+manual procedure above. The current schema also includes V3. From schema 1,
+apply V2 followed by V3 for the database and prefix, then run
+`register-applied --from 1 --to 3 --confirm` and `validate`. From schema 2,
+apply only V3 and use `register-applied --from 2 --to 3 --confirm`.
+Do not rerun migrations already applied.
 
 `PENDING_COMP` saves each generated completion before its first send, so the
 result exists before the engine can expose an incident or the worker can restart. It works with either JDBC memory or JDBC
@@ -329,3 +409,16 @@ are being removed; it does not make V1 an adequate erasure endpoint.
 
 Repeat through V2 any erasure served by V1 after V2 data was written. If a V2
 erasure worker is not yet available, pause erasure requests during the upgrade.
+
+## Schema 3 and configured provider references
+
+`V3__provider_reference.sql` adds nullable `PROVIDER_REF_` columns to
+`INSTANCE` and `HISTORY_ITEM`. Existing rows retain their values and have a
+null reference. New named-provider calls record the configured provider name.
+Inline calls have a null reference. The migration is additive. Earlier workers
+can use the schema but leave these columns empty on their history rows.
+
+Drain and stop older audit writers before starting workers that write provider
+references. During a mixed deployment, an older worker may overwrite the model
+and provider type in `INSTANCE` while leaving a previous reference in place.
+Use `HISTORY_ITEM` for individual calls and treat absent references as unknown.
