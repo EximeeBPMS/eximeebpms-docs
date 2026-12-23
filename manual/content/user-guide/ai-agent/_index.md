@@ -53,6 +53,7 @@ external tasks: an HTTP timeout does not prove that a remote operation failed.
 | Add an integration activity | [Connectors catalog]({{< ref "/user-guide/ai-agent/connectors/_index.md" >}}) | REST, MCP or the single-shot AI Task |
 | Author a BPMN model | [Modeling and Element Templates]({{< ref "/user-guide/ai-agent/element-templates.md" >}}) | [Manual XML recipe]({{< ref "/user-guide/ai-agent/ad-hoc-in-xml.md" >}}) |
 | Run and maintain the worker | [Deployment and Operations]({{< ref "/user-guide/ai-agent/running-the-connectors.md" >}}) | JDBC administration and observability under that page |
+| Route model calls through your organization's gateway | [Secure Model Access]({{< ref "/user-guide/ai-agent/secure-model-access.md" >}}) | Providers, and Memory and Audit for personal data |
 | Check an exact setting, variable or dependency | [Configuration]({{< ref "/reference/ai-agent-and-connectors/configuration.md" >}}), [Variables]({{< ref "/reference/ai-agent-and-connectors/variables.md" >}}), [Dependencies]({{< ref "/reference/ai-agent-and-connectors/dependencies.md" >}}) | Separate deployment properties from BPMN inputs and connector versions from engine versions |
 
 Conversation memory is the agent's working context. Worker audit, engine history

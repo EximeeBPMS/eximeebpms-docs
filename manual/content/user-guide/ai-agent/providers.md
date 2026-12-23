@@ -10,7 +10,10 @@ menu:
 {{< note title="Enterprise Edition only" class="warning" >}}
 Enterprise Connectors includes direct OpenAI and Anthropic providers. Azure
 OpenAI, AWS Bedrock and arbitrary OpenAI-compatible gateways are not delivered
-provider types. A custom implementation can use the provider SPI.
+provider types. A custom implementation can use the provider SPI. A gateway that
+implements the OpenAI or Anthropic API can be set as the `endpoint` of a named
+provider; test it as described in
+[Secure Model Access]({{< ref "/user-guide/ai-agent/secure-model-access.md" >}}).
 {{< /note >}}
 
 ## Named providers
