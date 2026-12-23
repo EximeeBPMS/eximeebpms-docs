@@ -30,11 +30,13 @@ Camunda Modeler. An attribute that arrived in the EximeeBPMS namespace is update
 in place, in that namespace, so a round-tripped document can come back declaring
 both.
 
-The [`adHoc`](#adhoc) element of the ad-hoc subprocess is the exception: write it
-as `eximeebpms:adHoc`, which Camunda Modeler keeps; without the
+The [`adHoc`](#adhoc) element of the ad-hoc subprocess and the [`identityLink`](#identitylink)
+element of the user task are the exceptions: write them
+as `eximeebpms:adHoc` and `eximeebpms:identityLink`, which Camunda Modeler keeps; without the
 [EximeeBPMS plugin]({{< ref "/user-guide/ai-agent/modeler-plugin.md" >}}), which converts
-`camunda:adHoc` when a diagram is opened, the Modeler drops `camunda:adHoc` when it saves the
-diagram. The BPMN Model API writes it as `eximeebpms:adHoc` too.
+the `camunda:` form when a diagram is opened, the Modeler drops that form when it saves the
+diagram. Plugin version 1.0.0 does not know `identityLink` and drops it in either form, see
+[Open older diagrams]({{< ref "/user-guide/ai-agent/modeler-plugin.md#open-older-diagrams" >}}). The BPMN Model API writes both elements in the EximeeBPMS namespace too.
 A child element the BPMN Model API adds to an element read in the EximeeBPMS namespace
 is written in that namespace as well.
 {{< /note >}}
@@ -769,6 +771,55 @@ The ad-hoc subprocess is executed by EximeeBPMS Enterprise Edition only.
     <th>Child elements</th>
     <td colspan="2">
       <a href="{{< ref "/reference/bpmn20/custom-extensions/extension-elements.md#value" >}}">camunda:value</a>
+    </td>
+  </tr>
+</table>
+
+# identityLink
+
+{{< note title="Enterprise Edition only" class="warning" >}}
+The element is read by EximeeBPMS Enterprise Edition only.
+{{< /note >}}
+
+<table class="table table-striped">
+  <tr>
+    <th>Description</th>
+    <td colspan="2">
+      Links users and groups to a user task with a type of your own, see
+      <a href="{{< ref "/reference/bpmn20/tasks/user-task.md#identity-links" >}}">Identity Links of Your Own Type</a>.
+      Write it in the EximeeBPMS namespace as <code>eximeebpms:identityLink</code>.
+    </td>
+  </tr>
+  <tr>
+    <th rowspan="3">Attributes</th>
+    <td><code>type</code></td>
+    <td>The type of the links: a constant, or an expression that resolves to a non-blank String. Required</td>
+  </tr>
+  <tr>
+    <td><code>users</code></td>
+    <td>The user ids, as in <code>camunda:candidateUsers</code></td>
+  </tr>
+  <tr>
+    <td><code>groups</code></td>
+    <td>The group ids, as in <code>camunda:candidateGroups</code></td>
+  </tr>
+  <tr>
+    <th>Constraints</th>
+    <td colspan="2">
+      The types <code>assignee</code>, <code>owner</code> and <code>candidate</code> are reserved, whatever their
+      case. At least one of <code>users</code> and <code>groups</code> is required
+    </td>
+  </tr>
+  <tr>
+    <th>Parent elements</th>
+    <td colspan="2">
+      <a href="{{< ref "/reference/bpmn20/tasks/user-task.md" >}}">User Task</a>
+    </td>
+  </tr>
+  <tr>
+    <th>Child elements</th>
+    <td colspan="2">
+      &ndash;
     </td>
   </tr>
 </table>
