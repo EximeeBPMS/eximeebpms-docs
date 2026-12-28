@@ -15,6 +15,43 @@ for our reporting process and disclosure timeline.
 
 ## EximeeBPMS notices
 
+## Notice EXBPMS-24
+
+**Publication Date:** Pending the release that contains the fix (set the date when publishing).
+
+**Product affected:** The Apache Kafka client library (`kafka-clients`) that EximeeBPMS's Tomcat and WildFly distributions and EximeeBPMS Run, and the Docker images built from them, ship for the `kafka` publisher of [Business Events](/manual/user-guide/process-engine/business-events/#kafka).
+
+**Impact:**
+
+The bundled versions of the library had the following vulnerabilities:
+
+- [CVE-2026-111115](https://github.com/advisories/GHSA-7xcv-9qfj-9q57) (CVSS 9.1): the code that reads Kafka protocol messages accepts any number of tagged fields the sender declares, so a crafted message can exhaust the memory of the process that reads it.
+- [CVE-2026-111108](https://github.com/advisories/GHSA-ppj6-m59w-vr92) (CVSS 9.1): the same code reserves memory for an array based on the length the sender declares, so a crafted message can use several times its own size in memory.
+- [CVE-2026-35554](https://github.com/advisories/GHSA-5qcv-4rpc-jp93) (CVSS 8.7): when a batch of messages expires while its request is still in flight, the producer can reuse the memory of that batch too early. Messages can be corrupted or delivered to the wrong topic, without an error.
+
+The first two advisories describe attacks on Kafka brokers. EximeeBPMS ships no broker and accepts no Kafka connections. It uses the library only when the `kafka` publisher is configured (the default is `noop`), and then reads only the answers of the brokers it connects to. As far as we know, only a malicious broker, or an attacker who can change the traffic between the engine and a broker, can use these two against EximeeBPMS, to exhaust the memory of the engine's Java process.
+
+The third needs no attacker: it can happen when a broker does not answer in time. The publisher writes all its events to one topic, so the effect stays within that topic: an event can be corrupted or land in the wrong partition.
+
+The following scanner findings do not apply to the EximeeBPMS publisher:
+
+- [CVE-2026-33557](https://github.com/advisories/GHSA-28jg-cgg7-j4wc) and [CVE-2026-110985](https://github.com/advisories/GHSA-j27v-m9ww-p89m) both concern Kafka brokers that check SASL/OAUTHBEARER tokens. EximeeBPMS ships no broker.
+- [CVE-2026-33558](https://github.com/advisories/GHSA-wf66-mphr-4c4r) concerns DEBUG logging of SASL credentials. The publisher’s Kafka client sends authentication messages directly to the channel, outside the request logging path.
+- WildFly also ships its own copy of `kafka-clients`. The publisher uses the separate client in the EximeeBPMS module.
+
+**Affected versions:**
+
+The `kafka` publisher first shipped in 1.2.16-ee and in Community Edition 1.4.0. Earlier releases are not affected.
+
+- CVE-2026-111115 and CVE-2026-111108: the Tomcat and WildFly distributions of all Enterprise Edition releases from 1.2.16-ee up to and including 1.4.5-ee, and Run up to and including 1.4.2-ee. In the Community Edition, all distributions of 1.4.0 and 1.4.1.
+- CVE-2026-35554: the WildFly distribution of the same releases. Also the Tomcat distribution up to and including 1.2.18-ee, and Run 1.2.16-ee and 1.2.17-ee.
+
+**Solution:**
+
+Fixed in the next EximeeBPMS Enterprise Edition release, pending: the Tomcat and WildFly distributions ship `kafka-clients` 4.4.0, as Run has since 1.4.5-ee. This version needs Kafka brokers 2.1 or later and is stricter about the configuration, see the [release notes](/manual/release-notes/release-notes-1.4-ee/). Pending in the next Community Edition release. An application that adds the plugin `eximeebpms-engine-plugin-events-kafka` itself uses the `kafka-clients` version its own build selects: use 4.2.2, 4.3.2, 4.4.0 or later. On an affected version, connect the publisher only to brokers you trust, encrypt the connection (`kafka.client.security.protocol` set to `SSL`, or to `SASL_SSL` on Tomcat and in Run). For CVE-2026-35554, set `kafka.client.batch.size=0` to prevent reuse of producer batch buffers until you upgrade. This disables batching and may reduce throughput.
+
+---
+
 ## Notice EXBPMS-23
 
 **Publication Date:** Pending the release that contains the fix (set the date when publishing).
