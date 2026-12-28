@@ -360,16 +360,42 @@ Writes to the outbox but never dispatches anywhere. Useful for exercising the ou
 
 ## `kafka`
 
-Publishes events to an Apache Kafka topic. Enable with `publisher: kafka` and configure under `publisher-properties`:
+Publishes events to an Apache Kafka topic. Run needs Kafka brokers 2.1 or later; so do the Tomcat and WildFly distributions since 1.4.6-ee (Enterprise Edition). If your application adds the plugin directly, check the version of `kafka-clients` selected by your build. The same requirements apply when moving to 4.4.0. Review [Kafka’s upgrade notes](https://kafka.apache.org/44/getting-started/upgrade/) for other client settings.
+
+In Run, enable the publisher with `publisher: kafka` and configure it under `publisher-properties`. On Tomcat and WildFly, set these properties in the business event plugin’s `<properties>` element, with one Kafka setting per line in `publisherProperties`:
+
+```xml
+<property name="enabled">true</property>
+<property name="publisher">kafka</property>
+<property name="publisherProperties">
+  kafka.bootstrap-servers=broker.example.org:9092
+  kafka.topic=business-events
+</property>
+```
 
 <table class="table desc-table">
   <tr><th>Property</th><th>Required</th><th>Description</th></tr>
-  <tr><td><code>kafka.bootstrap-servers</code></td><td>yes</td><td>Comma-separated list of Kafka bootstrap servers.</td></tr>
+  <tr><td><code>kafka.bootstrap-servers</code></td><td>yes</td><td>Comma-separated list of Kafka bootstrap servers. The engine does not start if the list contains an empty entry, such as a trailing comma (on Tomcat and WildFly since 1.4.6-ee).</td></tr>
   <tr><td><code>kafka.topic</code></td><td>yes</td><td>Kafka topic events are published to.</td></tr>
   <tr><td><code>kafka.client-id</code></td><td>no</td><td>Kafka client id.</td></tr>
   <tr><td><code>kafka.send-timeout-ms</code></td><td>no</td><td>Timeout waiting for broker acknowledgement. Default <code>30000</code>.</td></tr>
   <tr><td><code>kafka.client.*</code></td><td>no</td><td>Passed through verbatim to the underlying Kafka producer, with the <code>kafka.client.</code> prefix stripped (e.g. <code>kafka.client.acks=all</code> becomes producer property <code>acks=all</code>).</td></tr>
 </table>
+
+### Broker login with SASL {#kafka-sasl}
+
+Set the Kafka client's own properties with the `kafka.client.` prefix, for example `kafka.client.security.protocol=SASL_SSL`, `kafka.client.sasl.mechanism=SCRAM-SHA-512` and `kafka.client.sasl.jaas.config`. On WildFly, `PLAIN` and `SCRAM` work since 1.4.6-ee; before, the engine did not start with them.
+
+For `OAUTHBEARER` with Kafka’s built-in login handler, use `org.apache.kafka.common.security.oauthbearer.OAuthBearerLoginCallbackHandler`. The old class in the `.oauthbearer.secured` package was removed. In Run and on Tomcat (since 1.4.6-ee), this handler needs two settings:
+
+* the JVM option `-Dorg.apache.kafka.sasl.oauthbearer.allowed.urls=<token endpoint URL>`
+* the property `kafka.client.sasl.oauthbearer.jwt.validator.class=org.apache.kafka.common.security.oauthbearer.ClientJwtValidator`
+
+Without them the engine does not start. If you embed the plugin and supply jose4j, you can keep the default JWT validator. The WildFly distribution does not support `OAUTHBEARER`.
+
+### Producer defaults
+
+Tomcat includes the library for the default LZ4 compression again in 1.4.6-ee. On Tomcat 1.2.19-ee through 1.4.5-ee and Community Edition 1.4.0 and 1.4.1, the missing library prevents delivery with the default settings. Set `kafka.client.compression.type=gzip` until you upgrade.
 
 The publisher sets these producer defaults; a `kafka.client.*` property overrides any of them:
 
