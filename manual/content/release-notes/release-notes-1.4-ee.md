@@ -31,6 +31,8 @@ menu:
 - Tomcat includes `lz4-java` again. The Kafka publisher can send events with its default compression without a `kafka.client.compression.type` override.
 - On WildFly, the Kafka publisher can now log in to the brokers with [SASL PLAIN and SCRAM]({{< ref "/user-guide/process-engine/business-events.md#kafka-sasl" >}}). Before, the engine did not start with such a configuration.
 - **Security, upgrade.** [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md#dmn-decisions" >}}) checks scripts and JUEL expressions in DMN decisions; before, a forbidden JUEL expression in a decision ran. At deployment it now also checks listeners on every element, conditional events, nested parameters and connector parameters. In `ENFORCE` mode, a decision with a forbidden expression fails when it is evaluated, and a deployed process definition with a forbidden script missed until now no longer loads. To find both first, run the new version in `AUDIT` mode and read the violations, then return to `ENFORCE`. In `AUDIT` mode, every forbidden expression records a violation each time it is evaluated.
+- **Security, upgrade.** The Script Guard rules also match `getClass().forName(`, whitespace around the dots of a class name, as in `java .io.File`, and unusual whitespace that GraalJS or JUEL accepts, such as a no-break space. In `ENFORCE` mode, a script that passed with one of these is now blocked. The allowlist also applies to a process whose key is so long that its definition ID does not contain it.
+- Script Guard keeps the violation, and its business event, of a script it blocks inside an engine command. Before, both were rolled back with the command.
 
 ---
 
