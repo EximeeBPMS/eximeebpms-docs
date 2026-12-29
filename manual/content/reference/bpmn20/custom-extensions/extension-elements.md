@@ -27,6 +27,9 @@ Up to 1.4.5-ee, repeatable elements of one type under the same parent, such as
 execution listeners, task listeners or input parameters, must all use one of the
 two namespaces: beside `camunda:` ones, the engine silently ignores the
 `eximeebpms:` ones. From 1.4.6-ee onward it reads both, in document order.
+If both have an element with the same name or ID, such as an input parameter or
+a form field, the engine reads only the `camunda:` one. Custom form field
+validators all apply if their `config` differs.
 Elements that occur once, such as `inputOutput` or `connector`, must not be
 declared in both: the engine reads the `camunda:` one and ignores the other.
 For the `adHoc` element, declaring it in both fails the deployment.
