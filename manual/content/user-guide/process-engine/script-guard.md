@@ -23,8 +23,20 @@ The rules match the text of an expression, bean and method names included. For J
 Checking JUEL expressions on Run, Spring Boot, Spring XML, CDI and Quarkus (Tomcat already checked them) and matching the rules marked *JUEL: string literals only* only in string literals are available in Enterprise Edition 1.4.4-ee and later.
 {{< /note >}}
 
-{{< note title="" class="info" >}}
-JUEL expressions in DMN decisions (input entries, output entries, and literal expressions) are not checked by Script Guard.
+# What Is Checked at Deployment
+
+At deployment, Script Guard checks every script whose source is in the BPMN file: Script Tasks, Execution Listeners and Task Listeners on any element, conditions of sequence flows and conditional events with a `language`, input and output parameters (also nested in a `map` or `list`), and the parameters of a connector. A forbidden script blocks the deployment in `ENFORCE` mode. The same check runs when the engine loads a definition that is already deployed.
+
+A script file referenced with `camunda:resource`, and a script whose source or resource is an expression, are checked only when they run.
+
+# DMN Decisions
+
+Script Guard checks the scripts and JUEL expressions of a decision — input expressions, input entries, output entries and literal expressions — each time they are evaluated, not when the decision is deployed. FEEL expressions are not checked. In `ENFORCE` mode, a forbidden one fails the evaluation of the decision. The [allowlist](#allowlisting-process-definitions) applies to a decision evaluated by an allowlisted process, also when its delegate calls the Decision Service. It cannot exempt a decision evaluated outside a process, for example through the REST API.
+
+Each check takes a few microseconds, and each forbidden expression is a separate violation. Both add up in a decision table with thousands of JUEL or script cells.
+
+{{< note title="Enterprise Edition after 1.4.5-ee" class="warning" >}}
+Up to 1.4.5-ee, JUEL expressions in decisions are not checked, scripts in decisions are restricted only by the sandbox of their script engine, and the deployment check misses listeners on some elements (gateways, sequence flows, and most events and tasks), conditional events, nested parameters and connector parameters; a script missed at deployment is still checked when it runs.
 {{< /note >}}
 
 # Enforcement Modes
