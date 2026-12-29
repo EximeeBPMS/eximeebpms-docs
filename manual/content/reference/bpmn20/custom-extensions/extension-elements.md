@@ -23,6 +23,14 @@ matters, never the prefix that labels it. Earlier versions, 1.4.1-ee included,
 accept only `http://camunda.org/schema/1.0/bpmn`, and silently ignore extensions
 declared in any other namespace.
 
+Up to 1.4.5-ee, repeatable elements of one type under the same parent, such as
+execution listeners, task listeners or input parameters, must all use one of the
+two namespaces: beside `camunda:` ones, the engine silently ignores the
+`eximeebpms:` ones. From 1.4.6-ee onward it reads both, in document order.
+Elements that occur once, such as `inputOutput` or `connector`, must not be
+declared in both: the engine reads the `camunda:` one and ignores the other.
+For the `adHoc` element, declaring it in both fails the deployment.
+
 The BPMN Model API never moves an extension Camunda 7 knows into the EximeeBPMS
 namespace: it writes such extensions in `http://camunda.org/schema/1.0/bpmn`,
 so that files stay readable by tooling that only knows that namespace, such as

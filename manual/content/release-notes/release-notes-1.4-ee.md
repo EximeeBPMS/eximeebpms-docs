@@ -30,6 +30,12 @@ menu:
 - **Security, upgrade.** The [Kafka publisher]({{< ref "/user-guide/process-engine/business-events.md#kafka" >}}) uses `kafka-clients` 4.4.0 on Tomcat and WildFly too, instead of 3.9.2 and 3.9.1. Check before upgrading: the brokers run Kafka 2.1 or later, `kafka.bootstrap-servers` contains no empty entry, such as a trailing comma, and on Tomcat SASL/OAUTHBEARER with Kafka’s built-in `OAuthBearerLoginCallbackHandler` has [two more settings]({{< ref "/user-guide/process-engine/business-events.md#kafka-sasl" >}}). Remove `.secured` from the old handler package name. If your application adds the plugin directly, make the same checks when upgrading the client. See [Kafka’s upgrade notes](https://kafka.apache.org/44/getting-started/upgrade/) for other settings. Run has shipped 4.4.0 since 1.4.5-ee. See [Security Notice EXBPMS-24](/security/notices/#notice-exbpms-24).
 - Tomcat includes `lz4-java` again. The Kafka publisher can send events with its default compression without a `kafka.client.compression.type` override.
 - On WildFly, the Kafka publisher can now log in to the brokers with [SASL PLAIN and SCRAM]({{< ref "/user-guide/process-engine/business-events.md#kafka-sasl" >}}). Before, the engine did not start with such a configuration.
+- **Check before upgrading.** The engine now reads repeatable extension elements of one type under the same parent, such as listeners and input parameters, in the `camunda:` and the `eximeebpms:` namespace together. Before, it silently ignored the `eximeebpms:` ones beside `camunda:` ones. This also applies to definitions already deployed and their running instances. Check the definitions that declare both `http://camunda.org/schema/1.0/bpmn` and `http://eximeebpms.org/schema/1.0/bpmn`:
+  - Elements ignored until now take effect. If the same listener or form field is present in both namespaces, both copies apply: remove one.
+  - An invalid element ignored until now, such as an execution listener without `event`, stops the definition from loading. Its instances then cannot continue and new ones cannot start.
+  - Listeners and other repeatable elements in the Activiti namespace, `http://activiti.org/bpmn`, are no longer read beside `eximeebpms:` ones of the same type. Move them to one of the other two namespaces.
+
+  See [Extension Elements]({{< ref "/reference/bpmn20/custom-extensions/extension-elements.md" >}}).
 
 ---
 
@@ -604,7 +610,7 @@ When the long-polling fetch-and-lock handler rejects requests with "too many req
 
 #### EximeeBPMS Extension Namespaces
 
-Process and decision definitions may declare extensions in EximeeBPMS' own namespaces, `http://eximeebpms.org/schema/1.0/bpmn` and `http://eximeebpms.org/schema/1.0/dmn`, as well as in Camunda's. Both are read the same way, even mixed in one document. Definitions are still written with the Camunda namespace, so files stay readable by Camunda tooling. Existing definitions need no change.
+Process and decision definitions may declare extensions in EximeeBPMS' own namespaces, `http://eximeebpms.org/schema/1.0/bpmn` and `http://eximeebpms.org/schema/1.0/dmn`, as well as in Camunda's. Both are read the same way. Up to 1.4.5-ee, do not mix them for repeatable elements under one parent, such as listeners: the engine ignores the `eximeebpms:` ones there. Definitions are still written with the Camunda namespace, so files stay readable by Camunda tooling. Existing definitions need no change.
 
 ### Database Schema Update {#142-schema}
 
