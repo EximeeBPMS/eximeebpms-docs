@@ -25,7 +25,7 @@ Checking JUEL expressions on Run, Spring Boot, Spring XML, CDI and Quarkus (Tomc
 
 # What Is Checked at Deployment
 
-At deployment, Script Guard checks every script whose source is in the BPMN file: Script Tasks, Execution Listeners and Task Listeners on any element, conditions of sequence flows and conditional events with a `language`, input and output parameters (also nested in a `map` or `list`), and the parameters of a connector. A forbidden script blocks the deployment in `ENFORCE` mode. The same check runs when the engine loads a definition that is already deployed.
+At deployment, Script Guard checks every script that the engine reads from the BPMN file: Script Tasks, Execution Listeners on any element, Task Listeners of User Tasks, conditions of sequence flows and conditional events with a `language`, input and output parameters (also nested in a `map` or `list`), and the parameters of a connector. A forbidden script blocks the deployment in `ENFORCE` mode. The same check runs when the engine loads a definition that is already deployed.
 
 A script file referenced with `camunda:resource`, and a script whose source or resource is an expression, are checked only when they run.
 
@@ -36,7 +36,7 @@ Script Guard checks the scripts and JUEL expressions of a decision — input exp
 Each check takes a few microseconds, and each forbidden expression is a separate violation. Both add up in a decision table with thousands of JUEL or script cells.
 
 {{< note title="Enterprise Edition after 1.4.5-ee" class="warning" >}}
-Up to 1.4.5-ee, JUEL expressions in decisions are not checked, scripts in decisions are restricted only by the sandbox of their script engine, and the deployment check misses listeners on some elements (gateways, sequence flows, and most events and tasks), conditional events, nested parameters and connector parameters; a script missed at deployment is still checked when it runs.
+Up to 1.4.5-ee, scripts and JUEL expressions in decisions are not checked, and the deployment check misses listeners on some elements (gateways, sequence flows, and most events and tasks), conditional events, nested parameters and connector parameters; a script missed at deployment is still checked when it runs.
 {{< /note >}}
 
 # Enforcement Modes
