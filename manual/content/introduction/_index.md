@@ -41,6 +41,7 @@ Unless a page or section explicitly says otherwise, the documentation describes 
 
 # Modeler
 
+* [Web Modeler]({{< ref "/user-guide/web-modeler.md" >}}): Models BPMN and DMN in the browser and deploys to your engines (<strong>Enterprise Edition only</strong>).
 * [Camunda Modeler](https://camunda.com/platform/modeler/): Modeling tool for BPMN 2.0 diagrams as well as DMN 1.3 decision tables.
 * [bpmn.io](http://bpmn.io/): Open-source project for the modeling framework and toolkits.
 

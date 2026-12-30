@@ -198,6 +198,12 @@ Whenever a new version of one of the following environments is supported, we usu
 
 Note that we may decide to deviate from this policy on a case-by-case basis.
 
+# Web Modeler (Enterprise Edition)
+
+The [Web Modeler]({{< ref "/user-guide/web-modeler.md" >}}) runs separately from the engine, on Java 21 or
+Java 25; its image contains OpenJDK 25. It is used with the [web browsers](#web-browser) listed above. It is
+tested with Enterprise engine 1.4.5-ee.
+
 # Enterprise Agent and Connector Worker
 
 The [Enterprise Connectors worker]({{< ref "/user-guide/ai-agent/running-the-connectors.md" >}})
