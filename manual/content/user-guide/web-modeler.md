@@ -165,6 +165,8 @@ eximeebpms.web-modeler:
 spring.ssl.bundle.pem:
   engine.truststore.certificate: file:/etc/web-modeler/engine-ca.crt
 server:                                     # TLS ends at a reverse proxy
+  # address: 127.0.0.1                      # for the jar with the proxy on the same host, not in a container;
+                                            # internal-proxies is then 127.0.0.1/32
   request.header.forwarded.strategy: web-server
   tomcat.remoteip.internal-proxies: 10.0.0.4/32   # the address the proxy connects from
 ```
@@ -226,7 +228,8 @@ server:
     certificate-private-key: file:/etc/web-modeler/tls.key
 ```
 
-In Docker, mount both files and publish that port instead: `-p 8443:8443`.
+In Docker, mount both files, which user 1000 must be able to read, and publish that port instead:
+`-p 8443:8443`.
 
 An engine or identity provider whose certificate comes from a CA that Java does not know needs a
 bundle with that CA, named in its `tls.bundle`:
@@ -246,7 +249,7 @@ As a guide for each engine, reckon with `max-concurrent-calls` × (2 × `max-res
 + 2 × `max-upload-size`) for the calls, 300 MB by default, and about 150 MB for the modeler itself. It is no
 hard limit: reading an upload can briefly take more, and logins and the checks of the engines come on top. Java
 takes a quarter of the machine's or container's memory for its heap unless told otherwise: with one
-engine start with it 512 MB of heap (`-Xmx512m`), and more with further engines or higher limits. The
+engine give it 512 MB of heap (`-Xmx512m`), and more with further engines or higher limits. The
 process needs memory beside its heap, so a container's limit must be higher than that. Watch the use under your load.
 
 ## Single sign-on
@@ -506,7 +509,7 @@ Replace in the file:
 | `modeler.example.com` (three times) | the modeler's address |
 | `engines` | your engines. Their URLs must be `https`, also inside the cluster: usually the engine's own ingress |
 | `tls.bundle`, `spring.ssl.bundle.pem`, the volume and mount `engine-ca` | nothing, if the engine's certificate comes from a public CA |
-| `internal-proxies` | the addresses the ingress controller connects from, as narrow a range as it can have; the example's is the whole pod network of k3s, so there only the NetworkPolicy keeps other pods from forging the headers. Without the right range the modeler takes all users for one address and limits their logins together |
+| `internal-proxies` | the addresses the ingress controller connects from, as narrow a range as it can have; the example's is the whole pod network of k3s, so there only the NetworkPolicy keeps other pods from forging the headers. Without the right range the modeler takes all users for one address and limits their logins together; see also *Client addresses* below |
 | the NetworkPolicy's `namespaceSelector` and `podSelector` | those of your ingress controller; the example's are those of Traefik in k3s. It needs a network plugin that enforces policies. Policies add up: check that no other one admits more to the pod. The pod's own node can connect all the same |
 | `ingressClassName` and the Ingress's annotations | what your ingress controller needs; in the example, Traefik takes requests at its HTTPS entry point only (`router.entrypoints`) and with TLS (`router.tls`). It must serve the modeler over HTTPS only, replace the `X-Forwarded-*` headers of clients, and let through request bodies as large as `max-upload-size` |
 | `<registry-host>` and the image's tag | your registry and the version to run |
@@ -525,8 +528,34 @@ stay.
 
 The probes ask the modeler only, not the engines: a pod is ready also while an engine is down.
 
+**Client addresses.** The modeler limits login attempts per client address, 20 a minute by default. If the load
+balancer in front of the ingress controller replaces the clients' addresses, all users share that limit, and one
+person with a wrong password can block the logins of all. A default k3s does so. There, keep the
+addresses with this manifest, which k3s applies to its Traefik:
+
+```yaml
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    service:
+      spec:
+        externalTrafficPolicy: Local
+```
+
+If the cluster has a `HelmChartConfig` for Traefik already, add the setting to its `valuesContent` instead: applying
+this one would replace its other settings. It changes Traefik for the whole cluster, and only nodes that run
+Traefik then take requests. It may not help where requests reach the nodes through NAT, such as with
+`node-external-ip`; see
+[k3s's ServiceLB](https://docs.k3s.io/networking/networking-services#service-load-balancer). Where the
+addresses cannot be kept, raise `login.attempts-per-address`.
+
 **More replicas** need sticky sessions by a cookie at the ingress, set in its own way: without them a
 login fails at once. With Traefik it is the annotation
 `traefik.ingress.kubernetes.io/service.sticky.cookie: "true"` on the Service. The replicas do not
 share logins, so the users of a pod that ends log in again, and each replica limits login attempts for
-itself. Add one to shorten an outage, or if one is not enough for your load.
+itself. Also change the Deployment's `strategy` to `RollingUpdate`: `Recreate` stops all replicas at once
+on every update. Add a replica to shorten an outage, or if one is not enough for your load.
