@@ -41,6 +41,34 @@ UPDATE ACT_RU_BUS_EVT_OBX SET PROCESSED_ = true, PROCESSED_DATE_ = CURRENT_TIMES
 
 `PROCESSED_` is a boolean on PostgreSQL and H2. On Oracle, SQL Server, MySQL/MariaDB and DB2 it is numeric, so use `1` instead of `true` there.
 
+## Large Variable Values
+
+A receiving system usually limits the size of a record; Kafka's default is 1 MiB. So that one large variable does not hold back the events behind it, the engine limits the size of variable events with `max-variable-event-size` (see [Configuration](#configuration)), by default 900,000 bytes. The limit applies to the whole event as JSON in UTF-8, not to the variable alone.
+
+An event above the limit is still published in its usual place, but without the variable's value. It carries `valueOmitted: true` and `valueSize`, the size of the value in bytes, and keeps all its other fields. The value is never cut short, and the variable itself is not affected. A consumer can read it through the Java or REST API while the variable exists, but gets the current value, which can be newer than the event. For each such event the engine logs `ENGINE-00030` (WARN) with the variable, the process instance, the size of the value and the limit.
+
+The engine writes the event even if its remaining fields alone exceed the limit. With a very low limit, a receiving system can therefore still reject an event and hold up the outbox.
+
+The content of a `File` variable is never published, whatever its size. Its event carries the file name in `textValue`, the MIME type and encoding in `textValue2`, and the same two marker fields. A file without content has no marker fields. Binary content is also left out, with the marker fields, when the engine no longer has the serializer that stored it, because the content could be a file.
+
+Give a custom variable serializer a name of its own. If it reuses the name of a built-in serializer, such as `bytes`, `file` or `eximeebpms://string`, the engine cannot always tell a file from other content: an event can then contain the content of a file, or lack a value that is not a file.
+
+Set the limit below what the receiving system accepts, and leave room for the key, the headers and anything the publisher adds. With `-1` there is no limit, and an event the receiving system never accepts holds the outbox again.
+
+The limit covers variable events only. Other events can also carry large values, such as decision inputs and outputs, form properties and error details.
+
+{{< note title="Enterprise Edition only" class="warning" >}}
+`max-variable-event-size`, the marker fields and Base64 in `byteValue` are available from Enterprise Edition 1.4.6-ee.
+
+When you upgrade from an earlier release:
+
+* A consumer that reads `byteValue` as an array of numbers must now read a Base64 string. Events recorded before the upgrade keep the array of numbers, so a consumer can receive both forms until the outbox is drained and no engine of an earlier version writes to the same database.
+* Binary values in decision inputs and outputs are Base64 strings too.
+* A consumer that needs the content of a file must read it through the Java or REST API, which returns the current file while the variable exists.
+* A consumer should check `valueOmitted`. Otherwise it reads an omitted value as an empty one.
+* Events recorded before the upgrade keep their size. If one of them blocks the outbox, raise the limit of the receiving system, or skip the row as described in [When Publishing Fails](#when-publishing-fails).
+{{< /note >}}
+
 ## Backoff After Repeated Failures
 
 While the same row keeps failing, the dispatcher waits longer before each retry. After each cycle that fails, or whose transaction rolls back, without delivering a row, the delay the next cycle is scheduled with doubles, starting from `dispatch-interval-ms` and stopping at `dispatch-max-backoff-ms` (see [Configuration](#configuration)). With the defaults the scheduled delays are 10, 20, 40, 80 and 160 seconds, then 300 seconds after each further failed cycle: nominally about 290 attempts a day instead of about 17,000 with the fixed scheduled delay of `dispatch-interval-ms` before 1.4.5-ee. The first cycle that delivers a row, or finds nothing to deliver, returns to `dispatch-interval-ms`. A cycle that delivers nothing because the outbox is locked by another engine's dispatcher schedules the next cycle with the base `dispatch-interval-ms` and preserves the current failure streak.
@@ -232,6 +260,7 @@ eximeebpms:
       dispatch-max-backoff-ms: 300000  # 5 minutes
       dispatcher-batch-size: 100
       events-per-publish: 1
+      max-variable-event-size: 900000  # bytes
       outbox-retention-ms: 604800000   # 7 days
       outbox-cleanup-interval-ms: 3600000  # 1 hour
       publisher-properties:
@@ -250,6 +279,7 @@ eximeebpms:
   <tr><td><code>dispatch-max-backoff-ms</code></td><td><code>300000</code> (5 minutes)</td><td>Cap on the scheduled wait between dispatcher cycles while a row keeps failing; the wait doubles from <code>dispatch-interval-ms</code> after each failed cycle, and the running batch and scheduling latency can add time. A value at or below <code>dispatch-interval-ms</code> turns the backoff off, and the scheduled delay then stays at <code>dispatch-interval-ms</code>; a negative value stops the engine start (<code>ENGINE-00027</code>). See <a href="#backoff-after-repeated-failures">Backoff After Repeated Failures</a>. Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>dispatcher-batch-size</code></td><td><code>100</code></td><td>Maximum number of outbox rows read and handed to the publisher at a time. A dispatch cycle reads batch after batch until the outbox is empty, and each batch commits in its own transaction, so this is also the most an interrupted cycle delivers again. Per-batch transactions since 1.4.2-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>events-per-publish</code></td><td><code>1</code></td><td>Maximum number of outbox rows handed to the publisher in one call. <code>1</code> publishes them one by one. A higher value is capped by <code>dispatcher-batch-size</code>; a value below <code>1</code> stops the engine start (<code>ENGINE-00024</code>). See <a href="#several-events-per-publisher-call">Several Events per Publisher Call</a>. Added in 1.4.5-ee, <strong>Enterprise Edition only</strong>.</td></tr>
+  <tr><td><code>max-variable-event-size</code></td><td><code>900000</code></td><td>Maximum size of a variable event, in bytes of its JSON in UTF-8. A larger event is published without the variable's value. <code>-1</code> switches the limit off; <code>0</code> or a value below <code>-1</code> stops the engine start (<code>ENGINE-00029</code>). See <a href="#large-variable-values">Large Variable Values</a>. Added in 1.4.6-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>outbox-retention-ms</code></td><td><code>604800000</code> (7 days)</td><td>How long delivered outbox rows are kept before cleanup removes them.</td></tr>
   <tr><td><code>outbox-cleanup-interval-ms</code></td><td><code>3600000</code> (1 hour)</td><td>How long the cleanup job waits before its next run once it has removed every expired row. The cleanup deletes at most 1,000 rows per run and, after a full batch, runs again at once. After a long outage that means many consecutive runs; each writes a historic job log entry and, if <code>job</code> events are published, a business event of its own. Deleting in chunks since 1.4.2-ee, <strong>Enterprise Edition only</strong>.</td></tr>
   <tr><td><code>publisher-properties</code></td><td>empty</td><td>Publisher-specific properties (see below), passed through to <code>BusinessEventPublisher.init(Map)</code>.</td></tr>
