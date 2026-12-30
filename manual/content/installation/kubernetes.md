@@ -115,6 +115,8 @@ Using Kustomize, add an `images:` override for the same repository/tag and an `i
 The high-availability, OpenShift, and security-hardening guidance above applies identically to the Enterprise Edition image.
 
 
+For the separate Web Modeler, see [its Kubernetes example]({{< ref "/user-guide/web-modeler.md#kubernetes" >}}).
+
 ## MCP in Enterprise Run
 
 Use the repository and tag of an Enterprise Run image with MCP, and keep the pull credentials configured above.

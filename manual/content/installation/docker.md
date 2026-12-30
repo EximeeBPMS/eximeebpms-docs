@@ -45,6 +45,8 @@ The Enterprise Edition image follows the same `<distro>-<version>` tag scheme as
 
 For deploying the Enterprise Edition image on Kubernetes, see [Run EximeeBPMS on Kubernetes / OpenShift — Enterprise Edition]({{< ref "/installation/kubernetes.md" >}}#enterprise-edition).
 
+The Web Modeler has an image of its own, see [Web Modeler]({{< ref "/user-guide/web-modeler.md#docker" >}}).
+
 ## MCP in Enterprise Run
 
 Set `RUN_IMAGE` to the Enterprise Run image and tag that include MCP. For a local test on a new database,

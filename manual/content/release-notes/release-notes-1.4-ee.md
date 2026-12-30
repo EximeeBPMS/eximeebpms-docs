@@ -18,6 +18,7 @@ menu:
 
 ## Unreleased
 
+- **Web Modeler 1.2.0**, a separate application with its own version line, models BPMN and DMN in the browser and deploys to the engines it is configured with, as the engine user who logged in. It comes as an executable jar and a Docker image. See [Web Modeler]({{< ref "/user-guide/web-modeler.md" >}}).
 - Enterprise Run adds `--mcp` and Spring Boot servlet applications can add the MCP starter. Both are off by default. See the [MCP server]({{< ref "/user-guide/mcp-server.md" >}}) guide for setup, authentication and the `/mcp/full` profile.
 - The OpenAPI document requires `name` for `POST /signal` and describes pagination for `POST /history/external-task-log`. Regenerated clients can have different method signatures.
 - The MCP modules use Apache HttpClient 5.7.
