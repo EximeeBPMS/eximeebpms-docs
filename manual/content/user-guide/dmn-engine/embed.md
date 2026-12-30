@@ -302,6 +302,7 @@ implementation like Rhino or Nashorn, then `javascript` is available as well.
 
 It is also possible to use other script languages like `groovy`, `python` or `ruby`.
 Just make sure that the corresponding libraries are available on the classpath at runtime.
+In a process engine, [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md#unchecked-languages" >}}) blocks `python` and `ruby` by default (Enterprise Edition after 1.4.5-ee).
 
 ## Customize Expression and Script Resolving
 

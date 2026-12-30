@@ -22,6 +22,10 @@ box:
 The script engine Freemarker wrapper implementation can be found in the
 [eximeebpms](https://github.com/EximeeBPMS/eximeebpms/tree/main/freemarker-template-engine) repository.
 
+{{< note title="Script Guard" class="info" >}}
+In Enterprise Edition after 1.4.5-ee, [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md#languages" >}}) checks FreeMarker templates while they run. It cannot check the other template engines, so in `ENFORCE` mode their templates are blocked by default.
+{{< /note >}}
+
 The following template engines are provided as optional community extensions:
 
 * [Apache Velocity][velocity]

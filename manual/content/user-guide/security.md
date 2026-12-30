@@ -176,6 +176,8 @@ See the Spring Security OAuth2 Integration's [Security Recommendations]({{< ref 
 
 Script Guard inspects scripts embedded in BPMN processes before execution and blocks patterns that could lead to remote code execution, environment variable access, file system access, network calls, or JVM abuse (e.g., `Runtime.getRuntime()`, `Class.forName()`, `System.exit()`).
 
+In Enterprise Edition after 1.4.5-ee, Script Guard also checks which Java classes and members a script or expression [uses while it runs]({{< ref "/user-guide/process-engine/script-guard.md#runtime-check" >}}), and blocks the shell task by default.
+
 Script Guard operates in three modes: `ENFORCE` (block and throw), `AUDIT` (record but allow), and `DISABLED`. The mode can be changed at runtime via the REST API without restarting the engine.
 
 See the [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}}) documentation for configuration, the full list of blocked patterns, and violation monitoring.
@@ -280,9 +282,9 @@ Two things worth knowing before you set it:
   bean outside the list stops working, with `Unknown property used in expression`.
 
 This complements [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}})
-rather than duplicating it. Script Guard blocks dangerous *language constructs*; a
-legitimately registered application bean is not one, so only an explicit bean list keeps it
-out of reach.
+rather than duplicating it. Script Guard blocks dangerous language constructs and, in Enterprise
+Edition after 1.4.5-ee, objects of the platform such as a data source. By default it does not
+block a bean of your application, so use a bean list to keep one out of reach.
 
 ### Native queries
 

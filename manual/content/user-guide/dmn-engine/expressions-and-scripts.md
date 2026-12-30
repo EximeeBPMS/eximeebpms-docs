@@ -80,6 +80,8 @@ available like [Rhino] or [Nashhorn].
 You can also use every other script language which provides a [JSR-223]
 implementation. This includes `groovy`, `python` and `ruby`. To use these
 languages you have to add the corresponding dependency to your project.
+In a process engine, [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md#unchecked-languages" >}}) blocks
+`python` and `ruby` by default (Enterprise Edition after 1.4.5-ee).
 
 For example, to use `groovy` as language for expressions add these dependencies
 to your project `pom.xml`:
