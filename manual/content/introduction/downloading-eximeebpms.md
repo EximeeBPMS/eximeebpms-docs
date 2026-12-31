@@ -63,6 +63,8 @@ See the [Installation Guide][installation-guide-full] for additional details.
 Camunda Modeler is a modeling Tool for BPMN 2.0 and DMN 1.3. Camunda Modeler can be downloaded
 from the [community download page][community-download-page-camunda-modeler].
 
+With the Enterprise Edition you can also model in the browser, see the [Web Modeler]({{< ref "/user-guide/web-modeler.md" >}}).
+
 
 
 [get-jdk]: https://adoptium.net/temurin/releases/

@@ -38,6 +38,13 @@ Its supported providers, MCP transports and optional JDBC
 storage are described under [AI Agent and Connectors]({{< ref "/user-guide/ai-agent/_index.md" >}}).
 This does not change the engine's supported-environment matrix above.
 
+## Enterprise Web Modeler
+
+The separately versioned [Web Modeler]({{< ref "/user-guide/web-modeler.md" >}}) has a Java 21 baseline.
+Version 1.2.0 uses Spring Boot 4.2.1 with its managed Tomcat for the application, and
+`camunda-bpmn-js` and `camunda-dmn-js` for the page. Node.js is needed to build it, not to run it.
+This does not change the engine's supported-environment matrix above.
+
 ## Agent JDBC schema migration
 
 The separately delivered enterprise connectors use Flyway (Apache-2.0),

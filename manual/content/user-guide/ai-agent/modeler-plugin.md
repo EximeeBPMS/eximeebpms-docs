@@ -189,6 +189,11 @@ keeps.
 The diagrams the plugin saves open in Camunda Modeler without the plugin, which
 keeps the `eximeebpms:` elements unchanged but cannot edit them.
 
+## Model in the browser
+
+The [Web Modeler]({{< ref "/user-guide/web-modeler.md" >}}) has the same properties and checks without an
+installation on the user's computer, except the choices from the worker's catalog.
+
 ## Embed the same support in a web modeler
 
 The plugin is built from `bpmn-js` packages that a web application embedding
