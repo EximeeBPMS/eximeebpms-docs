@@ -55,5 +55,5 @@ anyone whose filters legitimately call a bean; such an expression then fails wit
 keeps it.
 
 {{< note title="" class="info" >}}
-**Script Guard** complements the measures described on this page by inspecting script content at runtime and blocking or auditing dangerous patterns (e.g., file system access, network calls, OS command execution) regardless of who deployed the process. See the [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}}) documentation.
+**Script Guard** complements the measures described on this page by inspecting script content at runtime and blocking or auditing dangerous patterns (e.g., file system access, network calls, OS command execution) regardless of who deployed the process. In Enterprise Edition after 1.4.5-ee it also checks the classes and members that a script or expression uses while it runs. See the [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}}) documentation.
 {{< /note >}}

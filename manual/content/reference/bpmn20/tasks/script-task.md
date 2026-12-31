@@ -14,7 +14,7 @@ menu:
 A Script Task is an automated activity. When a process execution arrives at the Script Task, the corresponding script is executed.
 
 {{< note title="Script Guard" class="info" >}}
-**Script Guard** inspects the script of each Script Task before execution and can block or audit scripts matching known malicious patterns. See the [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}}) documentation for details.
+**Script Guard** inspects the script of each Script Task before execution and can block or audit scripts matching known malicious patterns. In Enterprise Edition after 1.4.5-ee it also checks what a script uses while it runs, and blocks scripts in languages that it cannot check, such as Python and Ruby, by default. See the [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}}) documentation for details.
 {{< /note >}}
 
 {{< bpmn-symbol type="script-task" >}}

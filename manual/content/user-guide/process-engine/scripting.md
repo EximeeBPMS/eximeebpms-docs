@@ -329,6 +329,7 @@ We provide the following default configurations for supported script engines bef
     <td>
       Configured to allow host acces and host class lookup by setting <code>polyglot.js.allowHostAccess</code> and 
       <code>polyglot.js.allowHostClassLookup</code> to <code>true</code>.
+      Script Guard blocks the lookup of a class with <code>Java.type(…)</code> by default. See <a href="{{< ref "/user-guide/process-engine/script-guard.md#blocked-patterns" >}}">its blocked patterns</a>.
     </td>
   </tr>
   <tr>
@@ -424,6 +425,10 @@ public class CustomScriptEngineResolver extends DefaultScriptEngineResolver {
 }
 ```
 
+{{< note title="Script Guard" class="warning" >}}
+In Enterprise Edition after 1.4.5-ee, a checked script runs in a GraalJS engine that the process engine creates itself. The options that this example sets on the context then have no effect. To use the Nashorn Compatibility Mode, set [enableScriptEngineNashornCompatibility]({{< ref "/reference/deployment-descriptors/tags/process-engine.md#enableScriptEngineNashornCompatibility" >}}) instead. If your resolver implements the interface itself or overrides the public method `getScriptEngine`, Script Guard cannot check any of its script engines, not even GraalJS, and blocks their scripts by default. The same applies to any other script engine that your resolver creates itself. See [Languages That Cannot Be Checked]({{< ref "/user-guide/process-engine/script-guard.md#unchecked-languages" >}}).
+{{< /note >}}
+
 # Reference Process Application Provided Classes
 
 The script can reference to process application provided classes by importing them like in the following groovy script example.
@@ -496,11 +501,10 @@ Here are examples on how this can be accomplished in the respective language:
 println 'This prints to the console'
 ```
 
-* Java:
+* JavaScript:
 
-```java
-var system = java.lang.System;
-system.out.println('This prints to the console');
+```javascript
+print('This prints to the console');
 ```
 
 
@@ -592,9 +596,13 @@ You can set the default JavaScript engine to use for languages `javascript` and 
 Set this value to `nashorn` to configure the process engine to use the Nashorn script engine by default.
 Note that if no script engine related to that value can be found, the process engine does not look for a fallback and throws an exception.
 
+In Enterprise Edition after 1.4.5-ee, Script Guard cannot check Nashorn, so its scripts are [blocked by default]({{< ref "/user-guide/process-engine/script-guard.md#unchecked-languages" >}}) in `ENFORCE` mode.
+
 Consult the [official GraalVM JavaScript Guide](https://www.graalvm.org/reference-manual/js/ScriptEngine/) for questions around that script engine. 
 It also contains a guide on [Migration from Nashorn](https://www.graalvm.org/reference-manual/js/NashornMigrationGuide/).
 
 # Script Guard
 
 Script Guard is a runtime security feature that inspects scripts before execution and blocks — or audits — those matching known malicious patterns (e.g., `Runtime.exec`, reflective class loading, file system access). See the [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md" >}}) documentation for configuration, enforcement modes, and violation monitoring.
+
+In Enterprise Edition after 1.4.5-ee, Script Guard also checks the Java classes and members that a script [uses while it runs]({{< ref "/user-guide/process-engine/script-guard.md#runtime-check" >}}). It can do so for Groovy, JavaScript (GraalJS), FEEL, JUEL and FreeMarker. Scripts in every other language, such as Python and Ruby, are [blocked by default]({{< ref "/user-guide/process-engine/script-guard.md#unchecked-languages" >}}) in `ENFORCE` mode.

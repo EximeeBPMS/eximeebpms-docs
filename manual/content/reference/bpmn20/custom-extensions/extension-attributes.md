@@ -1588,6 +1588,7 @@ Any value that has a meaning as a topic identifier as <code>java.lang.String</co
 <th>Description</th>
 <td>
 The attribute specifies which built-in task implementation to use. Currently an email, a shell service, and an external task exists.
+In Enterprise Edition after 1.4.5-ee, Script Guard <a href="{{< ref "/user-guide/process-engine/script-guard.md#shell-task" >}}">blocks the shell task</a> by default.
 </td>
 </tr>
 <tr>
