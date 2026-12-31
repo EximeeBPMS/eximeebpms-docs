@@ -136,6 +136,8 @@ A script gives the same result as before, unless it uses something that is refus
 - **`@CompileStatic` has no effect.** Type errors appear when the script runs, and between overloaded methods the type of the value decides, not the declared type.
 - **`@Grab` loads nothing.** Put the library on the classpath.
 - **A `package` line** in a script is refused. Remove it; the script does not need it.
+- **An object as an interface or trait** (`x as MyInterface`, `x.withTraits(MyTrait)`) works for objects of the script and of your application, dates, lists and maps. For a text, most numbers and objects of the engine such as `execution`, the conversion itself is refused, and the violation can name a method that your script does not mention. A closure or a map as an interface works as before.
+- **Files:** a script that gets a `File` from your application can pass it on, but not read it. A loop over a `File` counts as reading it, because Groovy then goes through its lines. In a text such as `"${file}"` it is its path, in `ENFORCE` mode also in the XML that a script writes.
 - **JSON:** `JsonSlurper`, `JsonOutput` and `JsonBuilder` work. Write `list.collect { JsonOutput.toJson(it) }` instead of `list.collect(JsonOutput.&toJson)`.
 
 ### JavaScript {#javascript}
