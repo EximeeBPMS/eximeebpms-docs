@@ -180,7 +180,7 @@ If you use shell tasks, prepare one of these:
 
 ## Performance
 
-For most scripts and expressions the difference cannot be noticed: an operation takes a fraction of a microsecond more. It can matter in a script that runs a loop over tens of thousands of elements. In our measurements, a loop with 20,000 rounds took 10 to 30 ms instead of 1 to 10 ms. Move such a calculation to a Java delegate if its time matters.
+In our tests, the median cost of checking a typical operation was a few microseconds. It can matter in a script that runs a loop over tens of thousands of elements. In our measurements, a loop with 20,000 rounds took 10 to 60 ms instead of 1 to 10 ms, with JavaScript the slowest. Move such a calculation to a Java delegate if its time matters.
 
 # DMN Decisions
 
