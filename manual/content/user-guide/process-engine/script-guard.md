@@ -23,8 +23,20 @@ The rules match the text of an expression, bean and method names included. For J
 Checking JUEL expressions on Run, Spring Boot, Spring XML, CDI and Quarkus (Tomcat already checked them) and matching the rules marked *JUEL: string literals only* only in string literals are available in Enterprise Edition 1.4.4-ee and later.
 {{< /note >}}
 
-{{< note title="" class="info" >}}
-JUEL expressions in DMN decisions (input entries, output entries, and literal expressions) are not checked by Script Guard.
+# What Is Checked at Deployment
+
+At deployment, Script Guard checks every script that the engine reads from the BPMN file: Script Tasks, Execution Listeners on any element, Task Listeners of User Tasks, conditions of sequence flows and conditional events with a `language`, input and output parameters (also nested in a `map` or `list`), and the parameters of a connector. A forbidden script blocks the deployment in `ENFORCE` mode. The same check runs when the engine loads a definition that is already deployed.
+
+A script file referenced with `camunda:resource`, and a script whose source or resource is an expression, are checked only when they run.
+
+# DMN Decisions
+
+Script Guard checks the scripts and JUEL expressions of a decision — input expressions, input entries, output entries and literal expressions — each time they are evaluated, not when the decision is deployed. FEEL expressions are not checked. In `ENFORCE` mode, a forbidden one fails the evaluation of the decision. The [allowlist](#allowlisting-process-definitions) applies to a decision evaluated by an allowlisted process, also when its delegate calls the Decision Service. It cannot exempt a decision evaluated outside a process, for example through the REST API.
+
+Each check takes a few microseconds, and each forbidden expression is a separate violation. Both add up in a decision table with thousands of JUEL or script cells.
+
+{{< note title="Enterprise Edition after 1.4.5-ee" class="warning" >}}
+Up to 1.4.5-ee, scripts and JUEL expressions in decisions are not checked, and the deployment check misses listeners on some elements (gateways, sequence flows, and most events and tasks), conditional events, nested parameters and connector parameters; a script missed at deployment is still checked when it runs.
 {{< /note >}}
 
 # Enforcement Modes
@@ -63,7 +75,7 @@ The built-in policy checks the script source (case-insensitively) against the fo
     <th>Risk</th>
   </tr>
   <tr><td><code>SCRIPT_SECURITY_LOAD</code></td><td><code>load(</code></td><td>External script loading (JUEL: string literals only)</td></tr>
-  <tr><td><code>SCRIPT_SECURITY_CLASS_FOR_NAME</code></td><td><code>Class.forName(</code></td><td>Dynamic class loading</td></tr>
+  <tr><td><code>SCRIPT_SECURITY_CLASS_FOR_NAME</code></td><td><code>Class.forName(</code>, <code>getClass().forName(</code></td><td>Dynamic class loading</td></tr>
   <tr><td><code>SCRIPT_SECURITY_CLASS_LOADER</code></td><td><code>getClassLoader(</code></td><td>Class loader access</td></tr>
   <tr><td><code>SCRIPT_SECURITY_REFLECTION</code></td><td><code>java.lang.reflect.</code></td><td>Reflection API</td></tr>
   <tr><td><code>SCRIPT_SECURITY_REFLECTION_METHOD</code></td><td><code>getDeclaredMethod(</code></td><td>Method reflection</td></tr>
@@ -228,8 +240,8 @@ Whenever a script triggers a rule — in either `ENFORCE` or `AUDIT` mode — Sc
 
 On EximeeBPMS Run, Spring Boot and the Tomcat distribution, violations are persisted in the `ACT_RU_SCRIPT_VIOLATION` table and can be queried via the [REST API](#rest-api); an engine you configure yourself keeps no violation history unless you set a violation store, and reports violations only in the log and to `ScriptViolationListener`s. An `InMemoryScriptViolationStore`, if you configure one, keeps a fixed number of recent entries in memory instead.
 
-{{< note title="" class="warning" >}}
-When a script or expression is blocked in `ENFORCE` mode inside an engine command — running a stored filter or query, executing a process — its database record is written in that command's transaction, which the `ScriptSecurityException` rolls back, so the record is not kept in `ACT_RU_SCRIPT_VIOLATION`. The warning in the engine log and `ScriptViolationListener`s still see it. To collect violations in the database, run in `AUDIT` mode on an engine that stores them there, as described above.
+{{< note title="Enterprise Edition after 1.4.5-ee" class="info" >}}
+A blocked script or expression rolls back its transaction, but its violation is kept: the engine writes the violation, and its business event, again in the background, shortly after the rollback. If that write fails, or too many of them are waiting, the engine logs an error (`ENGINE-21006` or `ENGINE-21007`). A violation is not kept when only a savepoint is rolled back (a Spring transaction with `NESTED` propagation). Up to 1.4.5-ee, a violation blocked inside an engine command, for example during process execution, is neither in `ACT_RU_SCRIPT_VIOLATION` nor sent as a business event; only the log and other `ScriptViolationListener`s report it.
 {{< /note >}}
 
 {{< note title="" class="info" >}}

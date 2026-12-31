@@ -39,6 +39,9 @@ menu:
   - Listeners and other repeatable elements in the Activiti namespace, `http://activiti.org/bpmn`, are no longer read beside `eximeebpms:` ones of the same type. Move them to one of the other two namespaces. Timeout task listeners are an exception: in definitions already deployed, `activiti:` ones keep running. If they have exactly the same timers as the `eximeebpms:` ones and the task has no `camunda:` task listener, the engine reads the `activiti:` ones instead, also in a new deployment.
 
   See [Extension Elements]({{< ref "/reference/bpmn20/custom-extensions/extension-elements.md" >}}).
+- **Security, upgrade.** [Script Guard]({{< ref "/user-guide/process-engine/script-guard.md#dmn-decisions" >}}) checks scripts and JUEL expressions in DMN decisions; before, a forbidden JUEL expression in a decision ran. At deployment it now also checks execution listeners on every element, conditional events, nested parameters and connector parameters. In `ENFORCE` mode, a decision with a forbidden expression fails when it is evaluated, and a deployed process definition with a forbidden script missed until now no longer loads. To find both first, run the new version in `AUDIT` mode and read the violations, then return to `ENFORCE`. In `AUDIT` mode, every forbidden expression records a violation each time it is evaluated.
+- **Security, upgrade.** The Script Guard rules also match more spellings of the calls they block. In `ENFORCE` mode, a script that passed until now can be blocked. The allowlist also applies to a process whose key is so long that its definition ID does not contain it.
+- Script Guard keeps the violation, and its business event, of a script it blocks inside an engine command. Before, both were rolled back with the command.
 
 ---
 
